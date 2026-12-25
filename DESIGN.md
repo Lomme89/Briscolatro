@@ -83,7 +83,7 @@ per la stessa ragione le carte comprate ne *sostituiscono* una invece di aggiung
 
 ## La curva
 
-`ANTE_BASE_TARGETS = [300, 900, 4000, 11000, 28000, 70000, 150000, 300000]`,
+`ANTE_BASE_TARGETS = [300, 800, 2600, 7000, 18000, 45000, 100000, 220000]`,
 moltiplicata ×1 / ×1.5 / ×2 per Piccolo / Grande / Boss.
 
 Il salto tra un ante e il successivo è più largo dove la run fa il suo scatto di
@@ -94,6 +94,13 @@ partita o murerebbe il finale. È la stessa forma di Balatro (300 → 800 → 28
 50000, rapporti decrescenti).
 
 L'ante 1 resta 300, il numero di sempre: è l'unico blind battibile senza un solo jolly.
+
+### Versione 1.0: la curva è stata abbassata
+
+Con la curva precedente (900, 4000, 11000…) il bot Balanced arrivava in media
+all'Ante 2,63 e non finiva mai il torneo. Con quella attuale, le lezioni e i Jolly
+ritoccati arriva a 3,75 e lo finisce nell'8% dei casi (150 partite, seme 77);
+gli altri stili stanno tra il 5% e il 14%. La tabella qui sotto è di prima.
 
 ### Cosa dice la simulazione (% di round superati)
 
@@ -120,6 +127,17 @@ build migliore. Una run senza motore muore intorno all'ante 3–4, ed è voluto.
 - Nessun consumabile assegna enhancement: si trovano solo nelle bustine.
 - Il pool di jolly non ha ancora un vero equilibrio rarità/potenza: alcune comuni
   battono delle rare.
+
+## Le aggiunte della 1.0
+
+- **Lezioni del Nonno** (`trickTypes.ts`): ogni presa ha un tipo, ogni tipo sale di
+  livello. È la crescita permanente che non occupa slot.
+- **Alzarsi dal tavolo** (`cashOut.ts`): a manche vinta le prese restanti erano tempo
+  morto. Ora sono una scelta: soldi subito, o i punti Briscola e i Jolly che crescono.
+- **Albo** (`albo.ts`): i numeri crescono soltanto, quindi un traguardo è una domanda
+  fatta ai numeri e non uno stato da salvare.
+- **Partita del giorno** (`daily.ts`): il seme è la data. Niente server.
+- **Consigli al tavolo** (`TableCoach.tsx`): quattro, ognuno la prima volta che serve.
 
 ## L'interfaccia: carta, non lavagna
 

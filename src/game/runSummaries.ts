@@ -8,6 +8,8 @@ interface SummaryInput {
   outcome: RoundOutcomeResult;
   boss: BossBlind | null;
   activeJokersCount: number;
+  jokerBonus?: number;
+  cashOutBonus?: number;
 }
 
 export function buildRoundSummary({
@@ -15,6 +17,8 @@ export function buildRoundSummary({
   outcome,
   boss,
   activeJokersCount,
+  jokerBonus = 0,
+  cashOutBonus = 0,
 }: SummaryInput): RoundSummaryData {
   return {
     ante: snapshot.ante,
@@ -33,6 +37,8 @@ export function buildRoundSummary({
     cashEarned: outcome.won ? outcome.baseReward : 0,
     interestEarned: outcome.won ? outcome.interest : 0,
     briscolaBonus: outcome.won ? outcome.briscolaBonus : 0,
+    jokerBonus: outcome.won ? jokerBonus : 0,
+    cashOutBonus: outcome.won ? cashOutBonus : 0,
     capturedCarichi: [],
     activeJokersCount,
   };
@@ -110,7 +116,9 @@ export function buildDefeatSummary({
     totalMoneyEarned: snapshot.totalMoneyEarned,
     jokersUsed: [...jokers],
     deckName,
-    newUnlockedDecks: [],
+    // A deck can be earned on the night you lose, and that is exactly when it
+    // is worth hearing about.
+    newUnlockedDecks: outcome.newUnlockedDecks,
     isNewHighScore: outcome.newHighScore,
     defeatReason: buildDefeatReason(
       outcome.victory,

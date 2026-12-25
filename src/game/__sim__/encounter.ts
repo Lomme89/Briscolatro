@@ -18,6 +18,7 @@ import { resolveSpecialForTrick, visiblePlayerCards } from '../specialCards';
 import { executeUnoCard } from '../unoEffects';
 import { createBlueSealReward, getUnoDefinitionId, sameUnoInstance } from '../itemInstances';
 import { readPlayerThreat } from '../opponentThreat';
+import { TrickLevels } from '../trickTypes';
 import { PlayerPolicy, PolicyState } from './policies';
 import { SolaPlan, SolaPolicy } from './solaPlay';
 
@@ -57,6 +58,7 @@ export interface EncounterConfig {
   maxJokers: number;
   maxConsumables: number;
   targetScore: number;
+  trickLevels?: TrickLevels;
 }
 
 /** One Carta Sola actually cast, for the consumption audit. */
@@ -323,7 +325,8 @@ export function simulateEncounter(config: EncounterConfig): EncounterReport {
         },
         live.activeUnoMultiplier,
         silencedIndex,
-        playerLeads
+        playerLeads,
+        { trickLevels: config.trickLevels }
       );
 
       report.moneyScoreSamples.push([live.money, result.finalScore]);
@@ -558,5 +561,6 @@ export const APPROXIMATIONS: string[] = [
   'Lo Scarto (discard) viene ricalcolato a ogni incontro come in initRound, ma nessuna policy lo usa mai.',
   'Le Carte Sola vengono giocate da una euristica fissa (solaPlay.ts), uguale per tutte le policy di acquisto.',
   'Il Falsario, i sigilli e gli Azzardi sono applicati davvero, ma il giocatore non li considera quando sceglie la carta.',
+  'Nessuna policy si alza prima dal tavolo: ogni incontro viene giocato fino alla ventesima presa.',
   'Il boss Ciccio (carta coperta) non nasconde nulla alla policy, che comunque non guarda la mano avversaria.',
 ];

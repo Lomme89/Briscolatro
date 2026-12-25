@@ -7,7 +7,11 @@ import { PixelAvatar, OpponentEmotion } from './PixelAvatar';
 import { CaricoParticles } from './CaricoParticles';
 import { resolveTrick, getSuitDisplayName } from '../game/briscola';
 import { BOSS_RULES } from '../game/bossRules';
+import { getActiveBossRules } from '../game/endlessBosses';
+import { TrickLevels } from '../game/trickTypes';
+import { JokerRail, SolaRail } from './BuildRail';
 import { TableCardDrawer } from './TableCardDrawer';
+import { TableCoach } from './TableCoach';
 import { UnoConfirmModal } from './UnoConfirmModal';
 import { sound } from '../services/soundEngine';
 import { SPECIAL_INFO } from '../game/specialCards';
@@ -22,7 +26,7 @@ import {
 } from '../game/victoryModes';
 import { getRegularForAnte } from '../data/opponents';
 import { TableFeltPattern } from './TableFeltPattern';
-import { ArrowUp, BookOpen, ChevronDown, Layers, Menu, RotateCcw, Settings } from 'lucide-react';
+import { ArrowUp, BookOpen, ChevronDown, Menu, RotateCcw, Settings } from 'lucide-react';
 
 interface GameTableModel {
   hud: {
@@ -37,6 +41,8 @@ interface GameTableModel {
     roundPointsTaken: number;
     opponentPointsTaken: number;
     tricksPlayedInRound: number;
+    /** What getting up from the table pays now, or null while it is not allowed. */
+    cashOutBonus: number | null;
   };
   cards: {
     trumpCard: PlayingCard | null;
@@ -51,6 +57,9 @@ interface GameTableModel {
     canDiscard: boolean;
     canUseSola: boolean;
     trickLeadIsPlayer: boolean;
+    isReverse: boolean;
+    /** Who took the trick, once the engine has said so. */
+    trickWonByPlayer: boolean | null;
     isDealing: boolean;
     visionActive: boolean;
   };
@@ -59,6 +68,7 @@ interface GameTableModel {
     consumables: UnoCard[];
     maxJokers: number;
     triggeringJokerId: string | null;
+    trickLevels: TrickLevels;
   };
   encounter: {
     currentBoss: BossBlind | null;
@@ -75,6 +85,9 @@ interface GameTableActions {
   onPlayCard: (card: PlayingCard) => void;
   onDiscardCard: (card: PlayingCard) => void;
   onUseUnoCard: (card: UnoCard, targetCard?: PlayingCard, chosenSuit?: Suit) => void;
+  onCashOut: () => void;
+  /** The engine's own verdict on answering the led card with this one. */
+  previewTrick: (card: PlayingCard) => { won: boolean; score: number; points: number } | null;
   onOpenTutorial: () => void;
   onOpenSettings: () => void;
 }
@@ -139,6 +152,7 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
       roundPointsTaken,
       opponentPointsTaken,
       tricksPlayedInRound,
+      cashOutBonus,
     },
     cards: { trumpCard, playerHand, opponentHand, playerTrickCard, opponentTrickCard },
     interaction: {
@@ -147,10 +161,12 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
       canDiscard,
       canUseSola,
       trickLeadIsPlayer,
+      isReverse,
+      trickWonByPlayer,
       isDealing,
       visionActive,
     },
-    build: { activeJokers, consumables, maxJokers, triggeringJokerId },
+    build: { activeJokers, consumables, maxJokers, triggeringJokerId, trickLevels },
     encounter: {
       currentBoss,
       bossDebuffNeutralized,
@@ -165,6 +181,8 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
     onPlayCard,
     onDiscardCard,
     onUseUnoCard,
+    onCashOut,
+    previewTrick,
     onOpenTutorial,
     onOpenSettings,
   } = actions;
@@ -230,8 +248,8 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
     return [138, 164, 184, 200][step];
   };
   // Quello che la mano si porta dietro oltre alle carte: la riga di stato e i
-  // due tasti.
-  const HAND_CHROME = 152;
+  // due tasti. Il portacarte non sta piu' qui sotto.
+  const HAND_CHROME = 116;
   const free = feltHeight > 0 ? feltHeight - topBandHeight - 26 : 0;
   const measured = free > 0;
 
@@ -278,6 +296,11 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
         : 'w-14 sm:w-18 h-20 sm:h-26';
 
   const [cardDrawerOpen, setCardDrawerOpen] = useState(false);
+  const [drawerSection, setDrawerSection] = useState<'jokers' | 'sola'>('jokers');
+  const openDrawer = (section: 'jokers' | 'sola') => {
+    setDrawerSection(section);
+    setCardDrawerOpen(true);
+  };
 
   const selectedCard = playerHand.find((c) => c.id === selectedCardId);
 
@@ -382,6 +405,33 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
     }
   };
 
+  // Da tastiera: 1-9 sceglie la carta (due volte la cala), Invio la cala, Esc
+  // la rimette giu'. Un ref perche' il listener vive quanto il tavolo.
+  const keyActionsRef = React.useRef<(event: KeyboardEvent) => void>(() => {});
+  keyActionsRef.current = (event) => {
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (document.querySelector('dialog[open], .mobile-dialog')) return;
+    if (event.key === 'Escape') {
+      setSelectedCardId(null);
+      setActiveUnoToApply(null);
+      return;
+    }
+    const slot = Number.parseInt(event.key, 10);
+    if (slot >= 1 && slot <= playerHand.length) {
+      event.preventDefault();
+      handleCardClick(playerHand[slot - 1]);
+      return;
+    }
+    // A focused button already answers to Enter on its own.
+    const onControl = event.target instanceof Element && event.target.closest('button, summary, [role="button"]');
+    if (event.key === 'Enter' && !onControl) handlePlaySelected();
+  };
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => keyActionsRef.current(event);
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, []);
+
   // Calculate score progress percentage
   const scoreProgress = Math.min(100, Math.round((currentRoundScore / targetScore) * 100));
 
@@ -413,9 +463,10 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
       trickLeadIsPlayer ? opponentTrickCard : playerTrickCard,
       briscolaSuit,
       trickLeadIsPlayer,
-      bossDebuffNeutralized ? undefined : currentBoss?.debuffType
+      bossDebuffNeutralized ? undefined : getActiveBossRules(currentBoss),
+      isReverse
     );
-    playerWonTrick = res.playerWon;
+    playerWonTrick = trickWonByPlayer ?? res.playerWon;
 
     const playerIsBriscola = playerTrickCard.suit === briscolaSuit;
     const oppIsBriscola = opponentTrickCard.suit === briscolaSuit;
@@ -464,19 +515,7 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
     if (!opponentTrickCard || playerTrickCard || !selectedCard) return null;
     // Reading out "you win this" would hand back exactly what Ciccio covered.
     if (hideOpponentTrickCard) return null;
-    const clash = resolveTrick(
-      opponentTrickCard,
-      selectedCard,
-      briscolaSuit,
-      false,
-      bossDebuffNeutralized ? undefined : currentBoss?.debuffType
-    );
-    const captured = clash.playerWon ? [selectedCard, opponentTrickCard] : [];
-    const carichi = captured.filter((c) => c.rank === 1 || c.rank === 3).length;
-    const figure = captured.filter((c) => c.rank >= 8 && c.rank <= 10).length;
-    const baseMult =
-      1 + carichi + (figure > 0 ? 1 : 0) + (clash.playerWon && clash.playerIsBriscola ? 1 : 0);
-    return { wins: clash.playerWon, points: clash.rawPoints, baseMult };
+    return previewTrick(selectedCard);
   })();
 
   const tableTheme = getTableThemeForAnte(ante);
@@ -626,7 +665,7 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
                 {roundPointsTaken}
               </span>
               <span className="chalk-dim text-[16px] leading-none">&mdash;</span>
-              <span className="chalk-dim text-[14px] sm:text-[16px] uppercase">AI</span>
+              <span className="chalk-dim text-[14px] sm:text-[16px] uppercase">loro</span>
               <span className={`chalk-red leading-none ${hud.primary === 'briscola' ? 'text-[22px] sm:text-[26px]' : 'text-[18px] sm:text-[21px]'}`}>
                 {opponentPointsTaken}
               </span>
@@ -635,17 +674,13 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
                   <span className="hidden sm:inline">{victory.briscolaPassed ? 'fatto · ' : ''}su </span><span className="sm:hidden">/</span>{BRISCOLA_TARGET_POINTS}
                 </span>
               )}
-              <div className="game-hud-lead" role="img" aria-label={`Punti Briscola: tu ${roundPointsTaken}, AI ${opponentPointsTaken}. ${roundPointsTaken === opponentPointsTaken ? 'Parità' : roundPointsTaken > opponentPointsTaken ? 'Sei in vantaggio' : 'AI in vantaggio'}`}>
+              <div className="game-hud-lead" role="img" aria-label={`Punti Briscola: tu ${roundPointsTaken}, loro ${opponentPointsTaken}. ${roundPointsTaken === opponentPointsTaken ? 'Parità' : roundPointsTaken > opponentPointsTaken ? 'Sei in vantaggio' : 'Sei sotto'}`}>
                 <div className="game-hud-lead-track" data-empty={roundPointsTaken + opponentPointsTaken === 0}>
                   <span style={{ width: `${roundPointsTaken + opponentPointsTaken === 0 ? 50 : roundPointsTaken / (roundPointsTaken + opponentPointsTaken) * 100}%` }} />
                 </div>
-                <span className="game-hud-lead-caption">{roundPointsTaken === opponentPointsTaken ? 'Parità' : roundPointsTaken > opponentPointsTaken ? `Tu +${roundPointsTaken - opponentPointsTaken}` : `AI +${opponentPointsTaken - roundPointsTaken}`}</span>
+                <span className="game-hud-lead-caption">{roundPointsTaken === opponentPointsTaken ? 'Parità' : roundPointsTaken > opponentPointsTaken ? `Tu +${roundPointsTaken - opponentPointsTaken}` : `Loro +${opponentPointsTaken - roundPointsTaken}`}</span>
               </div>
-              {reachedTarget && hud.showChipsObjective && (
-                <span className="hidden sm:inline chalk-green text-[17px] leading-none ml-auto uppercase">
-                  Target fatto · si continua per i punti
-                </span>
-              )}
+
             </div>
           </div>
 
@@ -668,6 +703,23 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
 
         </div>
 
+      </div>
+
+      <div className="build-rails">
+        <JokerRail
+          jokers={activeJokers}
+          maxJokers={maxJokers}
+          silencedJokerIndex={silencedJokerIndex}
+          triggeringJokerId={triggeringJokerId}
+          onOpen={() => openDrawer('jokers')}
+        />
+        <SolaRail
+          consumables={consumables}
+          canUse={canUseSola}
+          armedId={activeUnoToApply?.id ?? null}
+          onUse={handleUnoCardClick}
+          onOpen={() => openDrawer('sola')}
+        />
       </div>
 
       {/* UNO Action Prime Floating Banner */}
@@ -717,6 +769,16 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
             }}
           />
         </div>
+
+        <TableCoach
+          ready={isPlayerTurn && canPlay}
+          opponentLed={opponentTrickCard !== null}
+          tricksPlayed={tricksPlayedInRound}
+          briscolaName={briscolaName}
+          targetScore={targetScore}
+          needsChips={hud.showChipsObjective}
+          cashOutBonus={cashOutBonus}
+        />
 
         {/* Felt Watermark Venue Stamp (Top-Right) */}
         <div
@@ -1183,22 +1245,23 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
           <div className="game-turn-status mb-1.5 flex items-center justify-center gap-1.5 leading-none min-h-[18px]" role="status">
             {followPreview ? (
               <motion.div
-                key={`${followPreview.wins}-${followPreview.points}-${followPreview.baseMult}`}
+                key={`${followPreview.won}-${followPreview.points}-${followPreview.score}`}
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 className={`flex items-baseline gap-2 font-condensed uppercase text-[19px] sm:text-[22px] leading-none ${
-                  followPreview.wins ? 'chalk-green' : 'chalk-red'
+                  followPreview.won ? 'chalk-green' : 'chalk-red'
                 }`}
               >
-                <span>{followPreview.wins ? 'La prendi' : 'La perdi'}</span>
+                <span>{followPreview.won ? 'La prendi' : 'La perdi'}</span>
+                {followPreview.won && hud.showChipsObjective && (
+                  <span className="chalk-yellow tabular-nums">
+                    +{followPreview.score.toLocaleString('it-IT')} chips
+                  </span>
+                )}
                 <span className="chalk-dim text-[17px] sm:text-[19px] tabular-nums">
                   {followPreview.points} pt briscola
                 </span>
-                {followPreview.wins && followPreview.baseMult > 1 && (
-                  <span className="chalk-yellow text-[17px] sm:text-[19px] tabular-nums">
-                    mult ×{followPreview.baseMult}
-                  </span>
-                )}
+
               </motion.div>
             ) : (
               <>
@@ -1211,7 +1274,7 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
                   {isDealing
                     ? 'Si distribuiscono le carte...'
                     : isPlayerTurn
-                      ? activeUnoToApply ? 'Scegli la carta a cui applicare la Sola' : selectedCard ? 'Premi Gioca per calare la carta' : 'Scegli una carta dalla mano'
+                      ? cashOutBonus !== null && !selectedCard && !activeUnoToApply ? 'Manche vinta: resta a giocare o alzati' : activeUnoToApply ? 'Scegli la carta a cui applicare la Sola' : selectedCard ? 'Premi Gioca per calare la carta' : 'Scegli una carta dalla mano'
                       : 'L\'avversario sta giocando...'}
                 </span>
               </>
@@ -1372,26 +1435,27 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
               <span>Scarta {discardsLeft}</span>
             </button>
             )}
+
+            {/* La manche e' gia' vinta: restare a giocarla per i 61 punti e per
+                i jolly che crescono, o alzarsi e farsi pagare il disturbo. */}
+            {cashOutBonus !== null && (
+              <button
+                type="button"
+                className="cash-out-btn"
+                onClick={onCashOut}
+                title="Manche già vinta: chiudi qui e incassa"
+              >
+                Alzati{cashOutBonus > 0 ? ` +$${cashOutBonus}` : ''}
+              </button>
+            )}
           </div>
-          <button
-            type="button"
-            className="table-card-drawer-trigger"
-            aria-haspopup="dialog"
-            aria-label={`Portacarte: ${activeJokers.length} Jolly e ${consumables.length} Sola`}
-            aria-expanded={cardDrawerOpen}
-            aria-controls="table-card-drawer"
-            onClick={() => setCardDrawerOpen(true)}
-          >
-            <Layers size={19} aria-hidden="true" />
-            <span>Portacarte</span>
-            <span className="table-card-drawer-counts">{activeJokers.length} Jolly · {consumables.length} Sola</span>
-            <ChevronDown size={16} className="rotate-180" aria-hidden="true" />
-          </button>
         </div>
       </div>
 
       <TableCardDrawer
         open={cardDrawerOpen}
+        initialSection={drawerSection}
+        trickLevels={trickLevels}
         onClose={() => setCardDrawerOpen(false)}
         jokers={activeJokers}
         consumables={consumables}

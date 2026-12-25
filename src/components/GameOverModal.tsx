@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { isBossEncounter } from '../game/gameState';
 import { motion } from 'motion/react';
+import { ALL_DECKS } from '../data/decks';
+import { buildShareText, formatDailyDate } from '../game/daily';
 import { sound } from '../services/soundEngine';
 import { CardFaceArt, getJokerArtUrl } from './CardFaceArt';
 import { GameOverSummaryData } from '../types/runSummaries';
@@ -36,6 +38,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   onPlayAgain,
   onChangeDeck,
 }) => {
+  const [shareState, setShareState] = useState<'idle' | 'copied' | 'failed'>('idle');
   if (!isOpen) return null;
 
   const {
@@ -58,6 +61,29 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 
   const totalTricks = totalTricksWon + totalTricksLost;
   const winRate = totalTricks > 0 ? Math.round((totalTricksWon / totalTricks) * 100) : 0;
+
+  const share = async () => {
+    const text = `${buildShareText({
+      won: won || Boolean(summary.campaignVictory),
+      ante,
+      totalScore,
+      deckName,
+      tricksWon: totalTricksWon,
+      tricksTotal: totalTricks,
+      daily: summary.daily ?? null,
+    })}\n${window.location.origin}${window.location.pathname}`;
+    try {
+      if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+        await navigator.share({ text });
+      } else {
+        await navigator.clipboard.writeText(text);
+        setShareState('copied');
+      }
+    } catch (error) {
+      // Closing the share sheet is a choice, not a failure.
+      if (!(error instanceof DOMException && error.name === 'AbortError')) setShareState('failed');
+    }
+  };
 
   return (
     <div className="mobile-dialog fixed inset-0 z-50 bg-[rgba(9,6,3,0.9)] flex items-center justify-center p-3 sm:p-4 overflow-y-auto overflow-x-hidden select-none">
@@ -135,6 +161,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               value={`${totalBriscolaPointsPlayer} / ${totalBriscolaPointsOpponent}`}
             />
             <ReceiptLine label="Mazzo" value={deckName} tone="dim" />
+            {summary.daily && <ReceiptLine label="Partita del giorno" value={formatDailyDate(summary.daily)} />}
             <ReceiptLine label="Incassato nella run" value={`$${totalMoneyEarned}`} tone="green" />
             <div className="pt-2 mt-1 border-t-2 border-[rgba(58,44,24,0.5)]">
               <ReceiptLine label="Resta in tasca" value={`$${finalMoney}`} tone="ink" strong />
@@ -184,12 +211,16 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           {newUnlockedDecks && newUnlockedDecks.length > 0 && (
             <>
               <ReceiptPerf className="my-3.5" />
-              <ReceiptLine
-                label="Mazzi sbloccati"
-                note="nella collezione"
-                value={`${newUnlockedDecks.length}`}
-                tone="green"
-              />
+              <div className="space-y-1.5">
+                {newUnlockedDecks.map((id) => (
+                  <ReceiptLine
+                    key={id}
+                    label={ALL_DECKS.find((deck) => deck.id === id)?.name ?? id}
+                    value="sbloccato"
+                    tone="green"
+                  />
+                ))}
+              </div>
             </>
           )}
 
@@ -200,7 +231,14 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                 onPlayAgain();
               }}
             >
-              Un&apos;altra mano
+              Un&apos;altra partita
+            </InkButton>
+            <InkButton onClick={() => void share()}>
+              {shareState === 'copied'
+                ? 'Copiato: incollalo dove vuoi'
+                : shareState === 'failed'
+                  ? 'Non riesco a condividere da qui'
+                  : 'Condividi il risultato'}
             </InkButton>
             <InkButton
               onClick={() => {

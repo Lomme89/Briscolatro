@@ -5,6 +5,7 @@ import { resolveSpecialForTrick, SpecialTrickOutcome } from './specialCards';
 import { CARD_POWER_VALUES as V } from '../data/cardPowers';
 import { randomRun } from './runRng';
 import { ScoreStep, pushStep } from './scoreTrace';
+import { classifyTrick, getTrickLevelBonus, getTrickType, TrickLevels, TrickTypeId } from './trickTypes';
 
 /** Side effects a trick's seals produced, applied by the caller. */
 interface SealEvents {
@@ -38,6 +39,15 @@ export interface TrickScoreCalculation {
   statGrowth: JokerStatGrowth[];
   /** What the played card's Azzardo did. Lost tricks resolve it outside here. */
   special: SpecialTrickOutcome;
+  /** Which kind of trick this was, or null when it was not taken. */
+  trickType: TrickTypeId | null;
+}
+
+export interface TrickScoreOptions {
+  /** What il Nonno has taught so far. Absent means level 1 across the board. */
+  trickLevels?: TrickLevels;
+  /** A preview passes its own: only a trick really played may move the run RNG. */
+  random?: () => number;
 }
 
 export function calculateTrickScore(
@@ -51,8 +61,10 @@ export function calculateTrickScore(
   activeUnoMultiplier: number = 1.0,
   disabledJokerIndex: number | null = null,
   /** The player opened this trick rather than answering it: Traditrice cares. */
-  playerLed: boolean = true
+  playerLed: boolean = true,
+  options: TrickScoreOptions = {}
 ): TrickScoreCalculation {
+  const random = options.random ?? randomRun;
   let baseChips = 20;
   let bonusChips = 0;
   let bonusMult = 0;
@@ -104,6 +116,18 @@ export function calculateTrickScore(
     carichiCaptured +
     (figureCaptured > 0 ? 1 : 0) +
     (clashResult.playerWon && clashResult.playerIsBriscola ? 1 : 0);
+
+  // --- What il Nonno taught about this kind of trick ----------------------
+  const trickType = clashResult.playerWon
+    ? classifyTrick(playerCard, opponentCard, clashResult.playerIsBriscola)
+    : null;
+  if (trickType && options.trickLevels) {
+    const level = options.trickLevels[trickType];
+    const bonus = getTrickLevelBonus(trickType, level);
+    const label = `${getTrickType(trickType).name} liv. ${level}`;
+    addChips(bonus.chips, label);
+    addMult(bonus.mult, label);
+  }
 
   const sealEvents: SealEvents = { spawnUnoCard: false, extraDiscards: 0 };
 
@@ -161,7 +185,7 @@ export function calculateTrickScore(
     // Seals pay out on capture, on either card in the trick.
     for (const card of [playerCard, opponentCard]) {
       if (card.seal === 'gold') addDollars(V.goldSealDollars, 'Sigillo Oro');
-      if (card.seal === 'blue' && randomRun() < V.blueSealChance) sealEvents.spawnUnoCard = true;
+      if (card.seal === 'blue' && random() < V.blueSealChance) sealEvents.spawnUnoCard = true;
     }
   }
 
@@ -231,5 +255,6 @@ export function calculateTrickScore(
     foilRandomCard: jokerMod.foilRandomCard,
     statGrowth: jokerMod.statGrowth,
     special,
+    trickType,
   };
 }

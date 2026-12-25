@@ -24,11 +24,19 @@ import {
 } from '../slotExpansions';
 import { rollCardUpgrade } from '../cardUpgrades';
 import { evaluateVictoryCondition, VictoryMode } from '../victoryModes';
-import { getRunRngState, seedRunRng, shuffleRun } from '../runRng';
+import { getRunRngState, randomRun, seedRunRng, shuffleRun } from '../runRng';
 import { PlayerPolicy } from './policies';
 import { simulateEncounter } from './encounter';
 import { SolaPolicy, STANDARD_SOLA } from './solaPlay';
 import { instantiateJoker, instantiateUnoCard } from '../itemInstances';
+import {
+  createTrickLevels,
+  getLessonBaseCost,
+  getShopLessons,
+  levelUpTrick,
+  TrickLevels,
+  TrickTypeId,
+} from '../trickTypes';
 import { discountedShopCost } from '../shopRules';
 
 /**
@@ -54,6 +62,8 @@ interface ShopOffer {
   packs: typeof ALL_BOOSTER_PACKS;
   vouchers: Voucher[];
   rerollCost: number;
+  /** What il Nonno teaches tonight. */
+  lessons: TrickTypeId[];
 }
 
 interface RunState {
@@ -70,6 +80,7 @@ interface RunState {
   ante: number;
   round: number;
   discardsLeft: number;
+  trickLevels: TrickLevels;
 }
 
 /** What a buyer policy is allowed to do with a shop. */
@@ -79,6 +90,7 @@ interface ShopActions {
   buyVoucher(voucher: Voucher): boolean;
   openPack(pack: (typeof ALL_BOOSTER_PACKS)[number], cost: number): boolean;
   reroll(): boolean;
+  buyLesson(id: TrickTypeId): boolean;
   sellWorstJoker(): boolean;
   /** AMPLIA TAVOLO: one more jolly slot, at the real ladder price. */
   buyJokerSlot(): boolean;
@@ -261,6 +273,7 @@ export function simulateRun(
     ante: 1,
     round: 1,
     discardsLeft: deckDef.startingDiscards,
+    trickLevels: createTrickLevels(),
   };
 
   const ledger = {
@@ -381,6 +394,7 @@ export function simulateRun(
         maxJokers: state.maxJokers,
         maxConsumables: state.maxConsumables,
         targetScore: target,
+        trickLevels: state.trickLevels,
       });
 
       // Everything the encounter changed comes back out of it, exactly as the
@@ -485,6 +499,14 @@ interface Ledger {
   moneyAfterShop: number[];
 }
 
+/** The till price of a lesson, house discount included. */
+export function lessonCost(state: Pick<RunState, 'trickLevels' | 'vouchers'>, id: TrickTypeId): number {
+  return discountedShopCost(
+    getLessonBaseCost(state.trickLevels[id]),
+    state.vouchers.some((v) => v.id === 'v_sconto' && v.bought)
+  );
+}
+
 /** One visit: draw the shelves the way ShopView draws them, then let the policy spend. */
 function visitShop(
   state: RunState,
@@ -507,6 +529,7 @@ function visitShop(
       )
     ).slice(0, 2),
     rerollCost: 5 - discount,
+    lessons: getShopLessons(Math.floor(randomRun() * 0x7fffffff)),
   };
 
   // The services price themselves off the same helpers the shop UI uses.
@@ -579,6 +602,14 @@ function visitShop(
       noteShelf(offer.jokers);
       offer.unoCards = shuffleRun([...ALL_UNO_CARDS]).slice(0, 2);
       offer.rerollCost += 1;
+      return true;
+    },
+    buyLesson(id) {
+      const cost = lessonCost(state, id);
+      if (!offer.lessons.includes(id) || state.money < cost) return false;
+      spend(cost);
+      state.trickLevels = levelUpTrick(state.trickLevels, id);
+      offer.lessons = offer.lessons.filter((lesson) => lesson !== id);
       return true;
     },
     buyJokerSlot() {

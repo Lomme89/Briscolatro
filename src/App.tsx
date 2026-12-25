@@ -37,9 +37,26 @@ import { resolveSpecialForTrick, visiblePlayerCards } from './game/specialCards'
 import { BOSS_RULES } from './game/bossRules';
 import { JOKER_EFFECTS } from './game/jokerEffects';
 import { calculateTrickScore, TrickScoreCalculation } from './game/scoring';
+import { canCashOut, getCashOutBonus } from './game/cashOut';
+import { addUnique } from './game/albo';
+import { dailyDeck, dailyKey, dailySeed } from './game/daily';
+import { AchievementToast } from './components/AchievementToast';
+import { AlboModal } from './components/AlboModal';
+import { resetTableCoach } from './components/TableCoach';
+import { useAlbo } from './hooks/useAlbo';
+import {
+  createTrickLevels,
+  getLessonBaseCost,
+  getTrickType,
+  levelUpTrick,
+  MAX_TRICK_LEVEL,
+  parseTrickLevels,
+  TrickLevels,
+  TrickTypeId,
+} from './game/trickTypes';
 import { executeUnoCard } from './game/unoEffects';
 import { createBlueSealReward, instantiateJoker, instantiateUnoCard, sameUnoInstance } from './game/itemInstances';
-import { trySpendMoney } from './game/shopRules';
+import { discountedShopCost, trySpendMoney } from './game/shopRules';
 import {
   applyTavoloAllargato,
   getNextConsumableExpansion,
@@ -111,7 +128,9 @@ import { useStoredRunSlot } from './hooks/useStoredRunSlot';
 
 function App() {
   const { settings, updateSettings: handleUpdateSettings } = useGameSettings();
-  const { isStandalone, promptInstall } = usePwaInstall();
+  const { isStandalone, canInstall, promptInstall } = usePwaInstall();
+  const { albo, record, announcement, dismissAnnouncement, resetAlbo } = useAlbo();
+  const [showAlbo, setShowAlbo] = useState(false);
   const {
     unlockedDeckIds,
     setUnlockedDeckIds,
@@ -140,6 +159,7 @@ function App() {
 
   const handleResetProgress = () => {
     resetProgress();
+    resetAlbo();
     sound.playCardFlick();
   };
 
@@ -233,6 +253,22 @@ function App() {
   const [vouchers, setVouchers] = useState<Voucher[]>([]);
   const [maxJokers, setMaxJokers] = useState<number>(5);
   const [maxConsumables, setMaxConsumables] = useState<number>(2);
+  /** What il Nonno has taught in this run, by kind of trick. */
+  const [trickLevels, setTrickLevels] = useState<TrickLevels>(createTrickLevels);
+  /** The date of the partita del giorno being played, or null for a normal run. */
+  const [dailyRun, setDailyRun] = useState<string | null>(null);
+  // Whatever way a jolly arrived - shelf, booster, deck, Carta Sola - it counts
+  // as met the moment it sits at the table.
+  useEffect(() => {
+    if (activeJokers.length === 0) return;
+    record((a) => {
+      const seenJokers = addUnique(a.seenJokers, activeJokers.map((joker) => joker.id));
+      return seenJokers === a.seenJokers ? a : { ...a, seenJokers };
+    });
+  }, [activeJokers, record]);
+  useEffect(() => {
+    record((a) => (money > a.mostMoney ? { ...a, mostMoney: money } : a));
+  }, [money, record]);
   /**
    * The shop shelf, as its derivation rather than its result.
    *
@@ -248,6 +284,7 @@ function App() {
   const activeJokersRef = useLatest(activeJokers);
   const consumablesRef = useLatest(consumables);
   const vouchersRef = useLatest(vouchers);
+  const trickLevelsRef = useLatest(trickLevels);
 
   // --- Trick State Machine & Scoring ---
   const [trickPhase, dispatchTrickFlow] = useReducer(trickFlowReducer, 'idle');
@@ -441,6 +478,7 @@ function App() {
       getOpponentIntro(currentAnte, currentRoundNum).aiProfileId
     );
     setConsecutiveWinStreak(0);
+    setConsecutiveLossStreak(0);
     setCapturedDenariRanksThisRound(new Set());
     activeUnoMultiplierRef.current = 1.0;
     isReverseActiveRef.current = false;
@@ -531,10 +569,16 @@ function App() {
   };
 
   // --- Start a New Run ---
-  const startNewRun = (deck: DeckDefinition = selectedDeck, mode: VictoryMode = victoryMode) => {
+  const startNewRun = (
+    deck: DeckDefinition = selectedDeck,
+    mode: VictoryMode = victoryMode,
+    daily: string | null = null
+  ) => {
     // A new run gets a new stream, and it has to be running before the deck is
     // built: the forty card ids and the first shuffle come out of it.
-    seedRunRng();
+    seedRunRng(daily ? dailySeed(daily) : undefined);
+    setDailyRun(daily);
+    record((a) => ({ ...a, runs: a.runs + 1 }));
     clearStoredRun();
     setPendingConfirm(null);
     setShopState(null);
@@ -586,6 +630,7 @@ function App() {
       });
     }
     setVouchers(initialVouchers);
+    setTrickLevels(createTrickLevels());
 
     // Starting Jokers
     const startJokers: Joker[] = [];
@@ -607,6 +652,12 @@ function App() {
     setPhase('blind_select');
     sound.playCardFlick();
     requestSave('blind_select');
+  };
+
+  /** Today's table: fixed deck, fixed rule, fixed seed. */
+  const startDailyRun = () => {
+    const today = dailyKey();
+    startNewRun(dailyDeck(today), 'briscolatro', today);
   };
 
   /** Deck first, then the rule, then the table. */
@@ -708,6 +759,53 @@ function App() {
     }, beat(550));
   };
 
+  /**
+   * What answering the card on the table with this one would really pay.
+   *
+   * The same resolver and the same scorer the clash uses, on the same inputs,
+   * minus the run's dice: a preview that rolled them would change the run just
+   * by being looked at.
+   */
+  const previewTrick = (card: PlayingCard): { won: boolean; score: number; points: number } | null => {
+    if (!opponentTrickCard) return null;
+    const leadIsPlayer = forcedTrickWinRef.current;
+    const clash = resolveTrick(
+      leadIsPlayer ? card : opponentTrickCard,
+      leadIsPlayer ? opponentTrickCard : card,
+      briscolaSuit,
+      leadIsPlayer,
+      getActiveBossDebuff(),
+      isReverseActiveRef.current
+    );
+    if (!clash.playerWon) return { won: false, score: 0, points: clash.rawPoints };
+    const handAfter = playerHand.filter((held) => held.id !== card.id);
+    const result = calculateTrickScore(
+      card,
+      opponentTrickCard,
+      clash,
+      briscolaSuit,
+      activeJokers,
+      getEnforcedBoss(),
+      {
+        money,
+        playerHand: handAfter,
+        consecutiveWinStreak,
+        totalTricksPlayedThisRound: tricksPlayedInRound,
+        remainingTricksCount: Math.floor(drawPile.length / 2) + handAfter.length,
+        capturedDenariRanksThisRound,
+        consecutiveLossStreak,
+        seenRanksBeforeTrick: new Set(playedCardsRef.current.map((played) => played.rank)),
+        roundPointsTaken,
+        opponentPointsTaken,
+      },
+      activeUnoMultiplierRef.current,
+      disabledJokerIndex,
+      false,
+      { trickLevels, random: () => 1 }
+    );
+    return { won: true, score: result.finalScore, points: clash.rawPoints };
+  };
+
   // --- Resolve Trick Clash ---
   const resolveCurrentClash = (
     playerCard: PlayingCard,
@@ -772,7 +870,8 @@ function App() {
         },
         activeUnoMultiplierRef.current,
         disabledJokerIndex,
-        leadIsPlayer
+        leadIsPlayer,
+        { trickLevels: trickLevelsRef.current }
       );
 
       // Seals: a blue seal can roll a free UNO card, a purple one refunds a
@@ -804,12 +903,9 @@ function App() {
         });
       }
 
-      if (scoreResult.triggeredJokerIds.length > 0) {
-        setTriggeringJokerId(scoreResult.triggeredJokerIds[0]);
-        // The joker shakes on screen: it should be heard going off too.
-        sound.playJokerTrigger();
-        setTimeout(() => setTriggeringJokerId(null), 1200);
-      }
+      // The rail lights each jolly as the tally reaches it (onStep below); the
+      // sound announces that at least one went off.
+      if (scoreResult.triggeredJokerIds.length > 0) sound.playJokerTrigger();
 
       // The forger's stamp: a card of the run deck picks up a Foil edition and
       // nothing else. Suit and rank are never touched, so the forty identities
@@ -822,6 +918,12 @@ function App() {
           return deck;
         });
       }
+
+      record((a) => ({
+        ...a,
+        tricksWon: a.tricksWon + 1,
+        bestTrick: Math.max(a.bestTrick, scoreResult.finalScore),
+      }));
 
       setTallyData({
         chips: scoreResult.totalChips,
@@ -973,6 +1075,7 @@ function App() {
     setPlayerTrickCard(null);
     setOpponentTrickCard(null);
     setTallyData(null);
+    setTriggeringJokerId(null);
     activeUnoMultiplierRef.current = 1.0;
     isReverseActiveRef.current = false;
 
@@ -1003,10 +1106,92 @@ function App() {
     const roundEnded = isRoundFinished(newPlayerHand, newOpponentHand, newDrawPile, newTrumpCard);
 
     if (roundEnded) {
+      finishRound(nextSnapshot);
+    } else {
+      // Round continues!
+      playGuardRef.current = false;
+      setIsPlayerTurn(playerWon);
+      dispatchTrickFlow({ type: 'CONTINUE_ROUND' });
+
+      // Boundary 2: the trick is awarded, the scores moved, the growth banked,
+      // the cards drawn and the next opener decided. The AI lead below is
+      // scheduled but not taken, so a reload replays it rather than skipping it.
+      requestSave('playing');
+
+      if (!playerWon) {
+        // Opponent's turn to lead - pass the freshly dealt hand and suit directly!
+        scheduleAction(() => {
+          triggerOpponentLead(newOpponentHand, nextBriscolaSuit);
+        }, beat(700));
+      }
+    }
+  };
+
+  /** Tricks not yet decided, the one being opened now included. */
+  const tricksLeft =
+    Math.floor((drawPile.length + (trumpCard ? 1 : 0)) / 2) + playerHand.length;
+
+  /** What getting up right now would pay, or null while it is not allowed. */
+  const cashOutBonus: number | null =
+    phase === 'playing' &&
+    isPlayerTurn &&
+    !isDealing &&
+    !castingUno &&
+    playerTrickCard === null &&
+    (trickPhase === 'idle' || trickPhase === 'waiting_player_follow') &&
+    canCashOut({
+      mode: victoryMode,
+      score: currentRoundScore,
+      targetScore,
+      playerBriscolaPoints: roundPointsTaken,
+      remainingTricks: tricksLeft,
+    })
+      ? getCashOutBonus(tricksLeft)
+      : null;
+
+  /** Alzarsi dal tavolo: the blind is won, the rest of the stock stays there. */
+  const handleCashOut = () => {
+    if (cashOutBonus === null || playGuardRef.current) return;
+    playGuardRef.current = true;
+    sound.playCashChime();
+    finishRound(
+      {
+        ...scoreLedger,
+        money,
+        targetScore,
+        ante,
+        round,
+        vouchers,
+        bossesDefeated,
+        solaCardsUsed,
+        victoryMode,
+      },
+      cashOutBonus,
+      true
+    );
+  };
+
+  /** The encounter is over, by the last trick or by getting up early. */
+  function finishRound(nextSnapshot: RoundStateSnapshot, earlyBonus = 0, earlyExit = false) {
       dispatchTrickFlow({ type: 'FINISH_ROUND' });
 
       // Evaluate outcome
       const outcome = calculateRoundOutcome(nextSnapshot, highScore, unlockedDeckIds);
+
+      const wonTournament = outcome.won && outcome.isAnte8Victory;
+      record((a) => ({
+        ...a,
+        bestAnte: Math.max(a.bestAnte, ante),
+        bosses: a.bosses + (outcome.won && isBossEncounter(round) ? 1 : 0),
+        cashOuts: a.cashOuts + (earlyExit ? 1 : 0),
+        cappotti: a.cappotti + (nextSnapshot.roundPointsTaken >= 120 ? 1 : 0),
+        wins: a.wins + (wonTournament ? 1 : 0),
+        winningDecks: wonTournament ? addUnique(a.winningDecks, [selectedDeck.id]) : a.winningDecks,
+        daily:
+          dailyRun && !(a.daily?.date === dailyRun && a.daily.score >= nextSnapshot.totalScore)
+            ? { date: dailyRun, score: nextSnapshot.totalScore, ante }
+            : a.daily,
+      }));
 
       // Four rules mean four records: a Briscola run and a Briscolatro run are
       // not the same achievement and must never overwrite each other.
@@ -1055,16 +1240,13 @@ function App() {
         sound.playRoundWin();
         confetti({ particleCount: 70, spread: 80 });
 
-        setMoney((m) => m + outcome.totalReward);
+        const endRoundJokerBonus = JOKER_EFFECTS.getRoundEndBonusDollars(activeJokers, nextSnapshot.money);
+        const takings = outcome.totalReward + endRoundJokerBonus + earlyBonus;
+        setMoney((m) => m + takings);
         setScoreLedger((ledger) => ({
           ...ledger,
-          totalMoneyEarned: ledger.totalMoneyEarned + outcome.totalReward,
+          totalMoneyEarned: ledger.totalMoneyEarned + takings,
         }));
-
-        const endRoundJokerBonus = JOKER_EFFECTS.getRoundEndBonusDollars(activeJokers, nextSnapshot.money);
-        if (endRoundJokerBonus > 0) {
-          setMoney((m) => m + endRoundJokerBonus);
-        }
 
         setRoundSummary(
           buildRoundSummary({
@@ -1072,6 +1254,8 @@ function App() {
             outcome,
             boss: activeBoss,
             activeJokersCount: activeJokers.length,
+            jokerBonus: endRoundJokerBonus,
+            cashOutBonus: earlyBonus,
           })
         );
 
@@ -1091,14 +1275,15 @@ function App() {
           sound.playVictoryFanfare();
           // The snapshot is NOT cleared yet: the run may well continue. It is
           // cleared when the player closes it out, or when Endless kills them.
-          setEndlessOffer(
-            buildCampaignVictorySummary({
+          setEndlessOffer({
+            ...buildCampaignVictorySummary({
               snapshot: nextSnapshot,
               outcome,
               jokers: activeJokers,
               deckName: selectedDeck.name,
-            })
-          );
+            }),
+            daily: dailyRun ?? undefined,
+          });
           // The offer is a settled position too: a reload here comes back to
           // the question, not to the Boss that was already beaten.
           requestSave('blind_select');
@@ -1128,8 +1313,8 @@ function App() {
           } catch {}
         }
 
-        setGameOverSummary(
-          buildDefeatSummary({
+        setGameOverSummary({
+          ...buildDefeatSummary({
             snapshot: nextSnapshot,
             outcome,
             jokers: activeJokers,
@@ -1138,28 +1323,11 @@ function App() {
             endlessAnte: runPhaseRef.current === 'endless' ? ante : undefined,
             endlessTierName: endlessTier?.name,
             isNewEndlessRecord,
-          })
-        );
+          }),
+          daily: dailyRun ?? undefined,
+        });
       }
-    } else {
-      // Round continues!
-      playGuardRef.current = false;
-      setIsPlayerTurn(playerWon);
-      dispatchTrickFlow({ type: 'CONTINUE_ROUND' });
-
-      // Boundary 2: the trick is awarded, the scores moved, the growth banked,
-      // the cards drawn and the next opener decided. The AI lead below is
-      // scheduled but not taken, so a reload replays it rather than skipping it.
-      requestSave('playing');
-
-      if (!playerWon) {
-        // Opponent's turn to lead - pass the freshly dealt hand and suit directly!
-        scheduleAction(() => {
-          triggerOpponentLead(newOpponentHand, nextBriscolaSuit);
-        }, beat(700));
-      }
-    }
-  };
+  }
 
   // --- Player Plays Card ---
   const handlePlayCard = (card: PlayingCard) => {
@@ -1287,6 +1455,7 @@ function App() {
     // Refused effects (notably Jolly Misterioso with full slots) return the
     // owned card and do not advance the permanent usage counter.
     if (res.consumed !== false) {
+      record((a) => ({ ...a, solaUsed: a.solaUsed + 1 }));
       setSolaCardsUsed((used) => {
         const next = used + 1;
         try {
@@ -1466,6 +1635,22 @@ function App() {
     return true;
   };
 
+  /** A lesson is learned on the spot: there is no card to carry around. */
+  const handleBuyLesson = (id: TrickTypeId): boolean => {
+    const level = trickLevelsRef.current[id];
+    const cost = discountedShopCost(
+      getLessonBaseCost(level),
+      vouchersRef.current.some((v) => v.id === 'v_sconto' && v.bought)
+    );
+    if (level >= MAX_TRICK_LEVEL || !spendMoney(cost)) return false;
+    const next = levelUpTrick(trickLevelsRef.current, id);
+    trickLevelsRef.current = next;
+    setTrickLevels(next);
+    record((a) => ({ ...a, bestLesson: Math.max(a.bestLesson, next[id]) }));
+    requestSave('shop');
+    return true;
+  };
+
   /** What the two permanent services cost right now, vouchers included. */
   /** The caps this Ante plays under. Campaign 7, then 8 / 9 / 10 by tier. */
   const slotRules = () => getSlotRulesForAnte(anteRef.current);
@@ -1629,6 +1814,8 @@ function App() {
     setConsumables(snap.consumables);
     vouchersRef.current = snap.vouchers;
     setVouchers(snap.vouchers);
+    setTrickLevels(parseTrickLevels(snap.trickLevels));
+    setDailyRun(typeof snap.daily === 'string' ? snap.daily : null);
     // A shop snapshot without a shelf still has to open a shop.
     setShopState(
       snap.shop ?? { seed: Math.floor(randomRun() * 0x7fffffff), rerolls: 0, boughtKeys: [] }
@@ -1785,6 +1972,8 @@ function App() {
         activeJokers,
         consumables,
         vouchers,
+        trickLevels,
+        daily: dailyRun,
         rng: getRunRngState(),
         shop:
           phaseForSave === 'shop' && shopState
@@ -1866,6 +2055,16 @@ function App() {
               if (resumableRun) setPendingConfirm('new_run');
               else setShowDeckSelect(true);
             }}
+            dailyScore={albo.daily?.date === dailyKey() ? albo.daily.score : null}
+            onDaily={() => {
+              sound.playCardFlick();
+              if (resumableRun) setPendingConfirm('daily');
+              else startDailyRun();
+            }}
+            onOpenAlbo={() => {
+              sound.playCardFlick();
+              setShowAlbo(true);
+            }}
             onAbandon={() => {
               sound.playCardFlick();
               setPendingConfirm('abandon');
@@ -1920,6 +2119,7 @@ function App() {
                 roundPointsTaken,
                 opponentPointsTaken,
                 tricksPlayedInRound,
+                cashOutBonus,
               },
               cards: {
                 trumpCard,
@@ -1951,6 +2151,8 @@ function App() {
                   isPlayerTurn &&
                   !castingUno,
                 trickLeadIsPlayer,
+                isReverse: isReverseActiveRef.current,
+                trickWonByPlayer: tallyData ? tallyData.playerWon : null,
                 isDealing,
                 visionActive:
                   tricksPlayedInRound === 0 &&
@@ -1961,6 +2163,7 @@ function App() {
                 consumables,
                 maxJokers,
                 triggeringJokerId,
+                trickLevels,
               },
               encounter: {
                 currentBoss: activeBoss,
@@ -1976,6 +2179,8 @@ function App() {
               onPlayCard: handlePlayCard,
               onDiscardCard: handleDiscardCard,
               onUseUnoCard: handleUseUnoCard,
+              onCashOut: handleCashOut,
+              previewTrick,
               onOpenTutorial: () => setShowTutorial(true),
               onOpenSettings: () => setShowSettings(true),
             }}
@@ -1993,6 +2198,7 @@ function App() {
                 vouchers,
                 maxJokers,
                 maxConsumables,
+                trickLevels,
               },
               visit: {
                 slotRules: getSlotRulesForAnte(ante),
@@ -2006,6 +2212,7 @@ function App() {
               onBuyJoker: handleBuyJoker,
               onBuyUnoCard: handleBuyUnoCard,
               onBuyVoucher: handleBuyVoucher,
+              onBuyLesson: handleBuyLesson,
               onSellJoker: handleSellJoker,
               onSellUnoCard: handleSellUnoCard,
               onBuyJokerSlot: handleBuyJokerSlot,
@@ -2029,6 +2236,12 @@ function App() {
             playerWon={tallyData.playerWon}
             multReasons={tallyData.scoreResult?.baseMultReasons}
             steps={tallyData.scoreResult?.steps}
+            trickLabel={
+              tallyData.scoreResult?.trickType
+                ? `${getTrickType(tallyData.scoreResult.trickType).name} · liv. ${trickLevels[tallyData.scoreResult.trickType]}`
+                : undefined
+            }
+            onStep={(step) => setTriggeringJokerId(step.sourceJokerId ?? null)}
             onImpact={triggerScreenShake}
             baseChips={tallyData.scoreResult?.baseChips}
             baseMult={tallyData.scoreResult?.baseMult}
@@ -2066,7 +2279,9 @@ function App() {
           <GameOverModal
             isOpen={phase === 'game_over'}
             summary={gameOverSummary}
-            onPlayAgain={() => startNewRun(selectedDeck)}
+            // The daily lends decks you may not own yet: playing again means
+            // the daily again, not that deck on a run of your own.
+            onPlayAgain={() => (dailyRun ? startDailyRun() : startNewRun(selectedDeck))}
             onChangeDeck={() => {
               setPhase('title');
               setShowDeckSelect(true);
@@ -2125,6 +2340,7 @@ function App() {
           onConfirm={(confirmation) => {
             handleAbandonRun();
             if (confirmation === 'new_run') setShowDeckSelect(true);
+            if (confirmation === 'daily') startDailyRun();
           }}
         />
 
@@ -2134,10 +2350,22 @@ function App() {
           settings={settings}
           onUpdateSettings={handleUpdateSettings}
           onResetProgress={handleResetProgress}
+          onReplayTips={resetTableCoach}
+          isInstalled={isStandalone}
+          canInstall={canInstall}
+          onInstall={() => void promptInstall()}
+        />
+
+        <AlboModal
+          isOpen={showAlbo}
+          albo={albo}
           highScore={highScore}
           unlockedDeckCount={unlockedDeckIds.length}
           totalDeckCount={ALL_DECKS.length}
+          onClose={() => setShowAlbo(false)}
         />
+
+        <AchievementToast achievement={announcement} onDone={dismissAnnouncement} />
 
         {/* DEV DEBUG UTILITY */}
         <DevDebugDrawer

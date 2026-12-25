@@ -1,6 +1,5 @@
 import React, { useEffect } from 'react';
 import {
-  AnimatePresence,
   motion,
   useMotionValue,
   useSpring,
@@ -10,7 +9,7 @@ import { PlayingCard } from '../types/game';
 import { PixelCard } from './PixelCard';
 import { getCardPowers } from '../data/cardPowers';
 import { RANK_INFO, getSuitDisplayName } from '../game/briscola';
-import { sound } from '../services/soundEngine';
+import { PaperButton, PaperDialog } from './diegetic/PaperDialog';
 
 interface CardInspectorModalProps {
   card: PlayingCard | null;
@@ -35,7 +34,7 @@ export const CardInspectorModal: React.FC<CardInspectorModalProps> = ({
   card,
   onClose,
   onConfirm,
-  confirmLabel = 'SCEGLI',
+  confirmLabel = 'Scegli',
 }) => {
   const panX = useMotionValue(0);
   const panY = useMotionValue(0);
@@ -58,36 +57,25 @@ export const CardInspectorModal: React.FC<CardInspectorModalProps> = ({
     }
   }, [card, panX, panY]);
 
-  useEffect(() => {
-    if (!card) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [card, onClose]);
-
   const powers = card ? getCardPowers(card) : [];
   const info = card ? RANK_INFO[card.rank] : null;
 
   return (
-    <AnimatePresence>
-      {card && info && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={onClose}
-          className="mobile-dialog fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm"
-        >
-          <motion.div
-            initial={{ scale: 0.9, y: 20, opacity: 0 }}
-            animate={{ scale: 1, y: 0, opacity: 1 }}
-            exit={{ scale: 0.92, y: 12, opacity: 0 }}
-            transition={{ type: 'spring', damping: 22, stiffness: 280 }}
-            onClick={(event) => event.stopPropagation()}
-            className="bg-slate-900 border-3 border-amber-400 rounded-2xl pixel-box shadow-2xl w-full max-w-sm max-h-[92dvh] overflow-y-auto custom-scrollbar p-4 flex flex-col items-center gap-3"
-          >
+    <PaperDialog
+      open={card !== null && info !== null}
+      onClose={onClose}
+      size="sm"
+      title={card && info ? `${info.name} di ${getSuitDisplayName(card.suit)}` : ''}
+      subtitle={info ? `Vale ${info.points} punti Briscola · ${info.points * 3 + 20} Chips base` : undefined}
+      footer={
+        <>
+          <PaperButton onClick={onClose}>Chiudi</PaperButton>
+          {onConfirm && <PaperButton variant="primary" onClick={onConfirm}>{confirmLabel}</PaperButton>}
+        </>
+      }
+    >
+      {card && (
+          <div className="flex flex-col items-center gap-3">
             {/* The card itself, tilting under the finger */}
             {/* The scale is a transform, so the row has to reserve the height
                 itself or the card hangs out of the top of the panel. */}
@@ -121,66 +109,22 @@ export const CardInspectorModal: React.FC<CardInspectorModalProps> = ({
               </motion.div>
             </div>
 
-            <span className="font-pixel text-[11px] text-slate-500 uppercase tracking-wide">
-              Trascina per girarla
-            </span>
-
-            {/* Identity */}
-            <div className="text-center">
-              <h3 className="font-pixel text-xs sm:text-sm text-amber-300 font-bold">
-                {info.name} di {getSuitDisplayName(card.suit)}
-              </h3>
-              <p className="font-retro text-[15px] text-slate-400 mt-0.5">
-                Vale {info.points} punti Briscola · {info.points * 3 + 20} Chips base
-              </p>
-            </div>
-
-            {/* What it does */}
-            <div className="w-full flex flex-col gap-1.5">
+            <div className="w-full flex flex-col gap-2">
               {powers.length === 0 ? (
-                <p className="font-retro text-[15px] text-slate-400 text-center bg-slate-950/70 border border-slate-800 rounded-lg px-3 py-2">
+                <p className="ink-dim text-center">
                   Carta liscia, nessun potenziamento. Vale per i suoi punti e per il seme.
                 </p>
               ) : (
                 powers.map((power) => (
-                  <div
-                    key={power.label}
-                    className={`border rounded-lg px-2.5 py-1.5 ${power.className}`}
-                  >
-                    <div className="font-pixel text-[13px] font-bold uppercase">{power.label}</div>
-                    <div className="font-retro text-[15px] leading-snug mt-0.5 opacity-90">
-                      {power.description}
-                    </div>
+                  <div key={power.label} className="paper-note">
+                    <h3>{power.label}</h3>
+                    <p className="mt-0.5">{power.description}</p>
                   </div>
                 ))
               )}
             </div>
-
-            {/* Actions */}
-            <div className="w-full flex items-center gap-2 mt-1">
-              <button
-                type="button"
-                onClick={onClose}
-                className="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-pixel text-[14px] py-2.5 rounded-xl pixel-box cursor-pointer"
-              >
-                CHIUDI
-              </button>
-              {onConfirm && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    sound.playCashChime();
-                    onConfirm();
-                  }}
-                  className="flex-1 bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 text-slate-950 font-pixel text-[14px] font-bold py-2.5 rounded-xl pixel-box shadow cursor-pointer"
-                >
-                  {confirmLabel}
-                </button>
-              )}
-            </div>
-          </motion.div>
-        </motion.div>
+          </div>
       )}
-    </AnimatePresence>
+    </PaperDialog>
   );
 };

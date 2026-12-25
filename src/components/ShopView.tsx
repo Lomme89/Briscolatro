@@ -1,6 +1,5 @@
 import { ArrowRight, Coins } from 'lucide-react';
 import React, { useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import { Joker, UnoCard, BoosterPack, Voucher, PlayingCard } from '../types/game';
 import { ALL_BOOSTER_PACKS, ALL_VOUCHERS, ALL_UNO_CARDS } from '../data/unoCards';
 import { getRandomJokers, RARITY_LABEL } from '../data/jokers';
@@ -12,7 +11,7 @@ import { CardUpgradeModal } from './CardUpgradeModal';
 import { rollCardUpgrade } from '../game/cardUpgrades';
 import { InspectableItem, ItemInspectorModal } from './ItemInspectorModal';
 import { PICKER_CARD_BOX } from './cardSizing';
-import { CardFaceArt, getJokerArtUrl, getUnoArtUrl } from './CardFaceArt';
+import { CardFaceArt, getJokerArtUrl, getUnoArtUrl, PrintedFace } from './CardFaceArt';
 import { sound } from '../services/soundEngine';
 import confetti from 'canvas-confetti';
 import { boosterAbandonLabel, discountedShopCost } from '../game/shopRules';
@@ -27,6 +26,16 @@ import {
 } from '../game/slotExpansions';
 import { createRunRng, pickRun, shuffleRun } from '../game/runRng';
 import { ShopSnapshotV1 } from '../game/runPersistence';
+import {
+  getLessonBaseCost,
+  getShopLessons,
+  getTrickLevelBonus,
+  getTrickType,
+  MAX_TRICK_LEVEL,
+  TrickLevels,
+  TrickTypeId,
+} from '../game/trickTypes';
+import { PaperButton, PaperDialog } from './diegetic/PaperDialog';
 
 interface ShopViewModel {
   build: {
@@ -36,6 +45,7 @@ interface ShopViewModel {
     vouchers: Voucher[];
     maxJokers: number;
     maxConsumables: number;
+    trickLevels: TrickLevels;
   };
   visit: {
     slotRules: SlotRules;
@@ -50,6 +60,7 @@ interface ShopViewActions {
   onBuyJoker: (joker: Joker, cost: number) => boolean;
   onBuyUnoCard: (unoCard: UnoCard, cost: number) => boolean;
   onBuyVoucher: (voucher: Voucher, cost: number) => boolean;
+  onBuyLesson: (id: TrickTypeId) => boolean;
   onSellJoker: (index: number) => void;
   onSellUnoCard: (index: number) => void;
   onBuyJokerSlot: () => boolean;
@@ -68,13 +79,14 @@ interface ShopViewProps {
 
 export const ShopView: React.FC<ShopViewProps> = ({ model, actions }) => {
   const {
-    build: { money, jokers, consumables, vouchers, maxJokers, maxConsumables },
+    build: { money, jokers, consumables, vouchers, maxJokers, maxConsumables, trickLevels },
     visit: { slotRules, runDeck, ante, round, shopState },
   } = model;
   const {
     onBuyJoker,
     onBuyUnoCard,
     onBuyVoucher,
+    onBuyLesson,
     onSellJoker,
     onSellUnoCard,
     onBuyJokerSlot,
@@ -142,6 +154,8 @@ export const ShopView: React.FC<ShopViewProps> = ({ model, actions }) => {
       .shuffle(ALL_VOUCHERS.filter((v) => !owned.has(v.id) && useful(v)))
       .slice(0, 2);
   });
+  // Like packs, lessons belong to the visit: a reroll does not change teacher.
+  const lessons = getShopLessons(shopSeed);
   // A pack leaves the shelf for good once it has been opened.
   const shopPacks = offeredPacks.filter((pack) => !isSold(`pack:${pack.id}`));
   const rerollCost = discountedShopCost(5 + rerolls, hasSconto);
@@ -180,6 +194,8 @@ export const ShopView: React.FC<ShopViewProps> = ({ model, actions }) => {
     selectedCount: number;
   } | null>(null);
   const [confirmBoosterAbandon, setConfirmBoosterAbandon] = useState(false);
+  /** Why the last pick was refused, said inside the pack itself. */
+  const [boosterNotice, setBoosterNotice] = useState<string | null>(null);
   const boosterChoiceLockRef = useRef(false);
   const rerollLockRef = useRef(false);
   // Same shape as the reroll guard: one expansion per press, so a fast double
@@ -232,6 +248,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ model, actions }) => {
     boughtShelfItemsRef.current.add(`pack:${pack.id}`);
     publishBoughtKeys();
     setConfirmBoosterAbandon(false);
+    setBoosterNotice(null);
     boosterChoiceLockRef.current = false;
 
     // The mega pack used to roll packSize of *each* type: fifteen options for
@@ -302,7 +319,8 @@ export const ShopView: React.FC<ShopViewProps> = ({ model, actions }) => {
   const handleSelectBoosterUnoCard = (unoCard: UnoCard) => {
     if (!activeBooster || boosterChoiceLockRef.current) return;
     if (consumables.length >= maxConsumables) {
-      alert('Non hai abbastanza spazio per altre Carte Sola!');
+      sound.playTrickLose();
+      setBoosterNotice('Hai le tasche piene: non c’è posto per un’altra Carta Sola.');
       return;
     }
     sound.playCashChime();
@@ -329,7 +347,8 @@ export const ShopView: React.FC<ShopViewProps> = ({ model, actions }) => {
   const handleSelectBoosterJoker = (joker: Joker) => {
     if (!activeBooster || boosterChoiceLockRef.current) return;
     if (jokers.length >= maxJokers) {
-      alert('Non hai abbastanza slot per altri Jolly!');
+      sound.playTrickLose();
+      setBoosterNotice('Il tavolo è al completo: non c’è posto per un altro Jolly.');
       return;
     }
     sound.playCashChime();
@@ -494,6 +513,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ model, actions }) => {
                 description={joker.description}
                 art={getJokerArtUrl(joker.id)}
                 icon={joker.icon}
+                color={joker.accentColor}
                 cost={cost}
                 money={money}
                 full={jokers.length >= maxJokers}
@@ -532,6 +552,51 @@ export const ShopView: React.FC<ShopViewProps> = ({ model, actions }) => {
               Il bancone è vuoto. Cambia le offerte o torna al tavolo.
             </p>
           )}
+        </div>
+      </section>
+
+      {/* LE LEZIONI DEL NONNO: la crescita piu' economica e l'unica che non
+          occupa posto. Si impara subito, vale per tutta la run. */}
+      <section className="shop-panel rounded-xl p-2.5 sm:p-4 mb-3" aria-label="Le lezioni del Nonno">
+        <div className="flex items-baseline justify-between gap-3 mb-2.5 flex-wrap">
+          <h3 className="font-pixel text-[18px] sm:text-[20px] chalk-yellow leading-none">Le lezioni del Nonno</h3>
+          <span className="font-retro text-[14px] sm:text-[15px] chalk-dim leading-tight">
+            Ogni livello rende di più quel tipo di presa, per tutta la run
+          </span>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+          {lessons.map((id) => {
+            const type = getTrickType(id);
+            const level = trickLevels[id];
+            const learned = isSold(`lesson:${id}`);
+            const maxed = level >= MAX_TRICK_LEVEL;
+            const cost = discountedShopCost(getLessonBaseCost(level), hasSconto);
+            const bonus = getTrickLevelBonus(id, learned ? level : level + 1);
+            return (
+              <ShopRow
+                key={id}
+                icon={type.icon}
+                name={`${type.name} · liv. ${level}`}
+                detail={`${type.rule}. ${learned ? 'Ora' : `Al liv. ${level + 1}`}: +${bonus.chips} Chips, +${bonus.mult} Mult`}
+                action={
+                  learned || maxed ? (
+                    <span className="font-pixel text-[15px] chalk-green px-2">{learned ? 'Imparata' : 'Max'}</span>
+                  ) : (
+                    <button
+                      onClick={() => {
+                        if (purchaseShelfItem(`lesson:${id}`, () => onBuyLesson(id))) sound.playCashChime();
+                      }}
+                      disabled={money < cost}
+                      aria-label={`Impara ${type.name} per ${cost} dollari`}
+                      className="price-btn font-pixel text-[16px] px-3 min-h-[40px] min-w-[64px] rounded-lg"
+                    >
+                      ${cost}
+                    </button>
+                  )
+                }
+              />
+            );
+          })}
         </div>
       </section>
 
@@ -621,211 +686,169 @@ export const ShopView: React.FC<ShopViewProps> = ({ model, actions }) => {
         </section>
       </div>
 
-      {/* 5. ITEM INSPECTION MODAL (Tapping on card on mobile or anywhere) */}
-      <AnimatePresence>
+      {/* 5. LA CARTA DA VICINO: si legge, si compra o si vende. */}
+      <PaperDialog
+        open={inspectedItem !== null}
+        onClose={() => setInspectedItem(null)}
+        title={inspectedItem?.item.name ?? ''}
+        subtitle={
+          !inspectedItem
+            ? undefined
+            : 'rarity' in inspectedItem.item
+              ? `Jolly · ${RARITY_LABEL[inspectedItem.item.rarity]}`
+              : 'Carta Sola'
+        }
+        size="sm"
+        footer={
+          inspectedItem && (
+            <>
+              <PaperButton onClick={() => setInspectedItem(null)}>Chiudi</PaperButton>
+              {!inspectedItem.isShop && inspectedItem.inventoryIndex !== undefined && (
+                <PaperButton
+                  variant="danger"
+                  onClick={() => {
+                    if (inspectedItem.type === 'joker') onSellJoker(inspectedItem.inventoryIndex!);
+                    else onSellUnoCard(inspectedItem.inventoryIndex!);
+                    setInspectedItem(null);
+                  }}
+                >
+                  Vendi · +${'sellValue' in inspectedItem.item ? inspectedItem.item.sellValue : 1}
+                </PaperButton>
+              )}
+              {inspectedItem.isShop && (
+                <PaperButton
+                  variant="primary"
+                  disabled={
+                    money < (inspectedItem.cost ?? 0) ||
+                    (inspectedItem.type === 'joker'
+                      ? jokers.length >= maxJokers
+                      : consumables.length >= maxConsumables)
+                  }
+                  onClick={() => {
+                    const { type, item, cost = 0 } = inspectedItem;
+                    const bought =
+                      type === 'joker'
+                        ? purchaseShelfItem(`joker:${rerolls}:${item.id}`, () => onBuyJoker(item as Joker, cost))
+                        : purchaseShelfItem(`sola:${rerolls}:${item.id}`, () => onBuyUnoCard(item as UnoCard, cost));
+                    if (bought) sound.playCashChime();
+                    setInspectedItem(null);
+                  }}
+                >
+                  Compra · ${inspectedItem.cost}
+                </PaperButton>
+              )}
+            </>
+          )
+        }
+      >
         {inspectedItem && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4"
-            onClick={() => setInspectedItem(null)}
-          >
-            <motion.div
-              initial={{ scale: 0.9, y: 15 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.9, y: 15 }}
-              onClick={(e) => e.stopPropagation()}
-              className={`bg-slate-900 border-2 rounded-2xl pixel-box p-4 max-w-xs w-full shadow-2xl flex flex-col items-center text-center ${
-                inspectedItem.type === 'uno' ? 'border-red-500' : 'border-amber-400'
-              }`}
-            >
+          <div className="flex gap-4 items-start">
+            <div className="w-28 h-38 shrink-0 rounded-[3px] overflow-hidden border-2 border-[rgba(58,44,24,0.45)] bg-[#d9cdae] grid place-items-center">
               {inspectedArtUrl ? (
-                // The one place with room for it: the full illustration, big.
-                <div
-                  className={`w-28 h-38 mb-2 rounded-lg overflow-hidden border-2 pixel-box ${
-                    inspectedItem.type === 'uno' ? 'border-red-500/60' : 'border-amber-500/50'
-                  }`}
-                >
-                  <CardFaceArt src={inspectedArtUrl} alt={inspectedItem.item.name} />
-                </div>
+                <CardFaceArt src={inspectedArtUrl} alt={inspectedItem.item.name} />
               ) : (
-                <span className="text-3xl mb-1">{inspectedItem.item.icon}</span>
+                <PrintedFace
+                  icon={inspectedItem.item.icon}
+                  color={'accentColor' in inspectedItem.item ? inspectedItem.item.accentColor : undefined}
+                />
               )}
-              <h3
-                className={`font-pixel text-xs sm:text-sm font-bold mb-1 ${
-                  inspectedItem.type === 'uno' ? 'text-red-300' : 'text-amber-300'
-                }`}
+            </div>
+            <p>{inspectedItem.item.description}</p>
+          </div>
+        )}
+      </PaperDialog>
+
+      {/* 6. LA BUSTINA APERTA. Gia' pagata: si chiude solo dicendolo. */}
+      <PaperDialog
+        open={activeBooster !== null}
+        title={activeBooster?.pack.name ?? ''}
+        subtitle={
+          activeBooster && (
+            <>
+              Scegli {activeBooster.pack.selectCount - activeBooster.selectedCount}{' '}
+              {activeBooster.pack.selectCount - activeBooster.selectedCount === 1 ? 'carta' : 'carte'}. Tocca una
+              figura per guardarla da vicino.
+            </>
+          )
+        }
+        size="lg"
+        footer={
+          confirmBoosterAbandon && activeBooster ? (
+            <>
+              <PaperButton onClick={() => setConfirmBoosterAbandon(false)}>Continua a scegliere</PaperButton>
+              <PaperButton
+                variant="danger"
+                onClick={() => {
+                  setConfirmBoosterAbandon(false);
+                  setActiveBooster(null);
+                }}
               >
-                {inspectedItem.item.name}
-              </h3>
-              {'rarity' in inspectedItem.item ? (
-                <span className="font-pixel text-[11px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 uppercase mb-2 border border-amber-500/40">
-                  {RARITY_LABEL[inspectedItem.item.rarity]}
-                </span>
-              ) : inspectedItem.type === 'uno' ? (
-                <span className="font-pixel text-[11px] px-2 py-0.5 rounded bg-red-600/20 text-red-300 uppercase mb-2 border border-red-500/40">
-                  Carta Sola
-                </span>
-              ) : null}
-              <p className="font-retro text-xs text-slate-200 mb-4 leading-relaxed">
-                {inspectedItem.item.description}
-              </p>
-
-              {/* Action Buttons */}
-              <div className="flex gap-2 w-full">
-                {!inspectedItem.isShop && inspectedItem.inventoryIndex !== undefined && (
-                  <button
-                    onClick={() => {
-                      if (inspectedItem.type === 'joker') {
-                        onSellJoker(inspectedItem.inventoryIndex!);
-                      } else {
-                        onSellUnoCard(inspectedItem.inventoryIndex!);
-                      }
-                      setInspectedItem(null);
-                    }}
-                    className="flex-1 bg-red-600 hover:bg-red-500 text-white font-pixel text-[13px] py-2 rounded-lg pixel-box font-bold cursor-pointer"
-                  >
-                    VENDI (+${'sellValue' in inspectedItem.item ? inspectedItem.item.sellValue : 1})
-                  </button>
-                )}
-                <button
-                  onClick={() => setInspectedItem(null)}
-                  className="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-pixel text-[13px] py-2 rounded-lg pixel-box cursor-pointer"
-                >
-                  CHIUDI
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* 6. BOOSTER PACK OPENING MODAL */}
-      <AnimatePresence>
+                {boosterAbandonLabel(activeBooster.pack.selectCount, activeBooster.selectedCount)}
+              </PaperButton>
+            </>
+          ) : (
+            <PaperButton onClick={() => setConfirmBoosterAbandon(true)}>Lascia la bustina</PaperButton>
+          )
+        }
+      >
         {activeBooster && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3"
-          >
-            <motion.div
-              initial={{ scale: 0.85, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-              exit={{ scale: 0.85, y: 20 }}
-              className="bg-slate-900 border-3 border-purple-400 rounded-2xl pixel-box p-4 sm:p-6 max-w-2xl w-full text-center shadow-2xl flex flex-col items-center my-auto"
-            >
-              <div className="text-3xl mb-1">{activeBooster.pack.icon}</div>
-              <h3 className="font-pixel text-xs sm:text-base text-purple-300 font-bold mb-1">
-                {activeBooster.pack.name}
-              </h3>
-              <p className="font-retro text-xs text-slate-300 mb-3">
-                Scegli {activeBooster.pack.selectCount - activeBooster.selectedCount}{' '}
-                {activeBooster.pack.selectCount - activeBooster.selectedCount === 1 ? 'carta' : 'carte'}!
-                <span className="block text-[14px] text-slate-400 mt-1">
-                  Tocca una carta per guardarla da vicino.
-                </span>
-                {activeBooster.cards.length > 0 && (
-                  <span className="block text-[14px] text-slate-400 mt-1">
-                    Ogni carta qui è una TUA carta potenziata: la trasformi, non la aggiungi. Il mazzo resta di {runDeck.length} carte.
-                  </span>
-                )}
+          <>
+            {boosterNotice && (
+              <p className="paper-note mb-3" data-tone="red" role="alert">
+                {boosterNotice}
               </p>
-
-              {/* Cards options grid. Every option is the same box, whatever it
-                  is, and the whole pack fits on a phone without scrolling. */}
-              <div className="grid grid-cols-3 sm:grid-cols-5 gap-x-2 gap-y-3 justify-items-center mb-4">
-                {activeBooster.cards.map((card) => (
-                  <div key={card.id} className="flex flex-col items-center gap-1.5">
-                    <PixelCard
-                      card={card}
-                      size="pick"
-                      onClick={() => {
-                        sound.playCardSelect();
-                        setInspectedCard(card);
-                      }}
-                    />
-                    <button
-                      onClick={() => handleSelectBoosterCard(card)}
-                      className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-pixel text-[12px] font-bold px-2 py-1 rounded-lg pixel-box shadow cursor-pointer"
-                    >
-                      SCEGLI
-                    </button>
-                  </div>
-                ))}
-
-                {activeBooster.unoCards.map((unoCard) => (
-                  <div key={unoCard.id} className="flex flex-col items-center gap-1.5">
-                    <UnoCardSlot
-                      unoCard={unoCard}
-                      size="pick"
-                      disableTooltip
-                      onInspect={() => setInspectedBoosterItem({ kind: 'uno', item: unoCard })}
-                    />
-                    <button
-                      onClick={() => handleSelectBoosterUnoCard(unoCard)}
-                      className="bg-red-600 hover:bg-red-500 text-white font-pixel text-[12px] font-bold px-2 py-1 rounded-lg pixel-box shadow cursor-pointer"
-                    >
-                      SCEGLI
-                    </button>
-                  </div>
-                ))}
-
-                {activeBooster.jokers.map((joker) => (
-                  <div key={joker.id} className="flex flex-col items-center gap-1.5">
-                    <JokerSlot
-                      joker={joker}
-                      size="pick"
-                      showSellButton={false}
-                      disableTooltip
-                      onClick={() => setInspectedBoosterItem({ kind: 'joker', item: joker })}
-                    />
-                    <button
-                      onClick={() => handleSelectBoosterJoker(joker)}
-                      className="bg-rose-600 hover:bg-rose-500 text-white font-pixel text-[12px] font-bold px-2 py-1 rounded-lg pixel-box shadow cursor-pointer"
-                    >
-                      SCEGLI
-                    </button>
-                  </div>
-                ))}
-              </div>
-
-              {confirmBoosterAbandon ? (
-                <div className="w-full border-2 border-rose-500 bg-rose-950/60 rounded-xl p-2.5">
-                  <p className="font-retro text-xs text-rose-200 mb-2">
-                    La bustina è già stata pagata. Le scelte non usate andranno perse.
-                  </p>
-                  <div className="flex gap-2 justify-center">
-                    <button
-                      onClick={() => setConfirmBoosterAbandon(false)}
-                      className="font-pixel text-[12px] sm:text-[13px] text-slate-200 px-3 py-2 border border-slate-600 rounded-lg pixel-box cursor-pointer"
-                    >
-                      CONTINUA A SCEGLIERE
-                    </button>
-                    <button
-                      onClick={() => {
-                        setConfirmBoosterAbandon(false);
-                        setActiveBooster(null);
-                      }}
-                      className="font-pixel text-[12px] sm:text-[13px] text-white bg-rose-700 hover:bg-rose-600 px-3 py-2 border border-rose-400 rounded-lg pixel-box cursor-pointer"
-                    >
-                      {boosterAbandonLabel(activeBooster.pack.selectCount, activeBooster.selectedCount)}
-                    </button>
-                  </div>
+            )}
+            {confirmBoosterAbandon && (
+              <p className="paper-note mb-3" data-tone="red">
+                La bustina è già pagata: le scelte non usate vanno perse.
+              </p>
+            )}
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-x-2 gap-y-4 justify-items-center">
+              {activeBooster.cards.map((card) => (
+                <div key={card.id} className="flex flex-col items-center gap-2">
+                  <PixelCard
+                    card={card}
+                    size="pick"
+                    onClick={() => {
+                      sound.playCardSelect();
+                      setInspectedCard(card);
+                    }}
+                  />
+                  <PaperButton variant="primary" onClick={() => handleSelectBoosterCard(card)}>Scegli</PaperButton>
                 </div>
-              ) : (
-                <button
-                  onClick={() => setConfirmBoosterAbandon(true)}
-                  className="font-pixel text-[13px] sm:text-[13px] text-slate-400 hover:text-white px-3 py-1.5 border border-slate-700 rounded-lg pixel-box cursor-pointer"
-                >
-                  SALTA / CHIUDI
-                </button>
-              )}
-            </motion.div>
-          </motion.div>
+              ))}
+              {activeBooster.unoCards.map((unoCard) => (
+                <div key={unoCard.id} className="flex flex-col items-center gap-2">
+                  <UnoCardSlot
+                    unoCard={unoCard}
+                    size="pick"
+                    disableTooltip
+                    onInspect={() => setInspectedBoosterItem({ kind: 'uno', item: unoCard })}
+                  />
+                  <PaperButton variant="primary" onClick={() => handleSelectBoosterUnoCard(unoCard)}>Scegli</PaperButton>
+                </div>
+              ))}
+              {activeBooster.jokers.map((joker) => (
+                <div key={joker.id} className="flex flex-col items-center gap-2">
+                  <JokerSlot
+                    joker={joker}
+                    size="pick"
+                    showSellButton={false}
+                    disableTooltip
+                    onClick={() => setInspectedBoosterItem({ kind: 'joker', item: joker })}
+                  />
+                  <PaperButton variant="primary" onClick={() => handleSelectBoosterJoker(joker)}>Scegli</PaperButton>
+                </div>
+              ))}
+            </div>
+            {activeBooster.cards.length > 0 && (
+              <p className="ink-dim mt-4 text-[16px]">
+                Sono carte del tuo mazzo, potenziate: le trasformi, non le aggiungi. Restano {runDeck.length}.
+              </p>
+            )}
+          </>
         )}
-      </AnimatePresence>
+      </PaperDialog>
 
       {/* Your card, and your card wearing the upgrade. Nothing else. */}
       <CardUpgradeModal
@@ -853,7 +876,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ model, actions }) => {
           setInspectedCard(null);
           handleSelectBoosterCard(card);
         }}
-        confirmLabel="SCEGLI QUESTA"
+        confirmLabel="Scegli questa"
       />
 
       {/* Same, for a personaggio or a carta UNO out of a booster */}
@@ -867,7 +890,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ model, actions }) => {
           if (entry.kind === 'joker') handleSelectBoosterJoker(entry.item);
           else handleSelectBoosterUnoCard(entry.item);
         }}
-        confirmLabel="SCEGLI QUESTA"
+        confirmLabel="Scegli questa"
       />
     </div>
   );
@@ -925,7 +948,7 @@ const ShopRow: React.FC<{ icon: string; name: string; detail: string; action: Re
       <div className="min-w-0">
         <div className="font-pixel text-[16px] sm:text-[17px] chalk leading-tight">{name}</div>
         {/* Two lines, not one truncated: half the voucher text used to end in an ellipsis. */}
-        <div className="font-retro text-[14px] sm:text-[15px] chalk-dim leading-snug line-clamp-2">{detail}</div>
+        <div className="font-retro text-[14px] sm:text-[15px] chalk-dim leading-snug line-clamp-3">{detail}</div>
       </div>
     </div>
     <div className="shrink-0">{action}</div>
@@ -952,20 +975,21 @@ const ShelfItem: React.FC<{
   description: string;
   art: string | null | undefined;
   icon: string;
+  color?: string;
   cost: number;
   money: number;
   full: boolean;
   onInspect: () => void;
   onBuy: () => void;
-}> = ({ badge, badgeTone, name, description, art, icon, cost, money, full, onInspect, onBuy }) => (
+}> = ({ badge, badgeTone, name, description, art, icon, color, cost, money, full, onInspect, onBuy }) => (
   <div className="shop-item rounded-xl p-2 flex flex-col gap-1.5">
     <button type="button" onClick={onInspect} className="flex flex-col items-center text-center cursor-pointer min-w-0" aria-label={`Dettagli: ${name}`}>
       <span className={`font-pixel text-[13px] uppercase tracking-[0.06em] self-start ${BADGE_TONE[badgeTone] ?? 'chalk-dim'}`}>{badge}</span>
       <div className={`${PICKER_CARD_BOX} rounded-lg bg-[#0f1813] flex items-center justify-center overflow-hidden my-1`}>
-        {art ? <CardFaceArt src={art} alt={name} /> : <span className="text-2xl">{icon}</span>}
+        {art ? <CardFaceArt src={art} alt={name} /> : <PrintedFace icon={icon} color={color} />}
       </div>
       <span className="font-pixel text-[16px] sm:text-[17px] chalk leading-tight line-clamp-2">{name}</span>
-      <span className="font-retro text-[14px] chalk-dim leading-snug line-clamp-3 mt-0.5">{description}</span>
+      <span className="font-retro text-[14px] chalk-dim leading-snug line-clamp-5 mt-0.5 mb-1">{description}</span>
     </button>
     <button onClick={onBuy} disabled={full || money < cost} className="price-btn font-pixel text-[16px] w-full min-h-[40px] rounded-lg mt-auto">
       {full ? 'Slot pieni' : `Compra · $${cost}`}

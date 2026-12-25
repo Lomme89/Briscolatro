@@ -35,5 +35,5 @@ export function usePwaInstall() {
     return true;
   }, [deferredPrompt]);
 
-  return { isStandalone, promptInstall };
+  return { isStandalone, canInstall: deferredPrompt !== null, promptInstall };
 }

@@ -39,6 +39,13 @@ export function getUnoArtUrl(id: string): string | undefined {
   return UNO_ART_BY_ID[id];
 }
 
+/** A jolly whose portrait has not been drawn yet, printed like the others. */
+export const PrintedFace: React.FC<{ icon: string; color?: string }> = ({ icon, color = '#5e3c20' }) => (
+  <span className="printed-face" style={{ backgroundColor: color }} aria-hidden>
+    <span>{icon}</span>
+  </span>
+);
+
 interface CardFaceArtProps {
   src: string;
   alt: string;

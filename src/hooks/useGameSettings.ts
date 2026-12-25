@@ -16,7 +16,12 @@ export const DEFAULT_GAME_SETTINGS: GameSettings = {
 function readSettings(): GameSettings {
   try {
     const saved = localStorage.getItem('briscolatro_settings');
-    return saved ? JSON.parse(saved) : DEFAULT_GAME_SETTINGS;
+    // Merged over the defaults: a setting added later must not come back
+    // undefined to whoever saved theirs before it existed.
+    const parsed: unknown = saved ? JSON.parse(saved) : null;
+    return parsed && typeof parsed === 'object'
+      ? { ...DEFAULT_GAME_SETTINGS, ...parsed }
+      : DEFAULT_GAME_SETTINGS;
   } catch {
     return DEFAULT_GAME_SETTINGS;
   }

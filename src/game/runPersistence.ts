@@ -16,6 +16,7 @@ import { VICTORY_MODES, VictoryMode } from './victoryModes';
 import { RunPhase } from './endless';
 import { restoreEndlessBoss } from './endlessBosses';
 import { isRunRngState, RunRngState } from './runRng';
+import { TrickLevels } from './trickTypes';
 import type { GameOverSummaryData } from '../types/runSummaries';
 
 /**
@@ -119,6 +120,10 @@ export interface RunSnapshotV1 {
   activeJokers: Joker[];
   consumables: UnoCard[];
   vouchers: Voucher[];
+  /** Trick-type levels. Absent in older saves: everything at level 1. */
+  trickLevels?: TrickLevels;
+  /** The date of the partita del giorno this run is, if it is one. */
+  daily?: string;
   rng: RunRngState;
   shop: ShopSnapshotV1 | null;
   encounter: EncounterSnapshotV1 | null;
@@ -159,6 +164,8 @@ export interface RunSnapshotInput {
   activeJokers: Joker[];
   consumables: UnoCard[];
   vouchers: Voucher[];
+  trickLevels?: TrickLevels;
+  daily?: string | null;
   rng: RunRngState;
   shop: ShopSnapshotV1 | null;
   encounter: EncounterSnapshotInput | null;
@@ -223,6 +230,8 @@ export function serializeRun(input: RunSnapshotInput): RunSnapshotV1 {
     })),
     consumables: input.consumables.map((card) => ({ ...card })),
     vouchers: input.vouchers.map((voucher) => ({ ...voucher })),
+    ...(input.trickLevels ? { trickLevels: { ...input.trickLevels } } : {}),
+    ...(input.daily ? { daily: input.daily } : {}),
     rng: { ...input.rng },
     shop: input.shop
       ? {

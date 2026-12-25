@@ -392,8 +392,12 @@ export const JOKER_EFFECTS = {
           }
 
           case 'j_falsario':
-            foilRandomCard = true;
-            didTrigger = true;
+            // Only a trick with a Carico in it: stamping on every win turned
+            // the whole deck Foil by ante 2 and left nothing to build towards.
+            if ([playerCard, opponentCard].some((card) => card.points >= 10)) {
+              foilRandomCard = true;
+              didTrigger = true;
+            }
             break;
 
           case 'j_duellante': {
@@ -410,9 +414,12 @@ export const JOKER_EFFECTS = {
           }
 
           case 'j_accusa_reale': {
-            // Check if player holds Re (10) and Cavallo (9) of the same suit in hand
-            const suitsWithRe = new Set(playerHand.filter((c) => c.rank === 10).map((c) => c.suit));
-            const hasAccusa = playerHand.some((c) => c.rank === 9 && suitsWithRe.has(c.suit));
+            // The declaration counts the card just played: with three cards in
+            // hand, asking for the pair to survive the play meant holding two
+            // figure and winning with the third, about one trick in thirty.
+            const declared = [...playerHand, playerCard];
+            const suitsWithRe = new Set(declared.filter((c) => c.rank === 10).map((c) => c.suit));
+            const hasAccusa = declared.some((c) => c.rank === 9 && suitsWithRe.has(c.suit));
             if (hasAccusa) {
               multToAdd += joker.multBonus ?? 0;
               didTrigger = true;

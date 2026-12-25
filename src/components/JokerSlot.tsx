@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Joker } from '../types/game';
-import { CardFaceArt, getJokerArtUrl } from './CardFaceArt';
+import { CardFaceArt, getJokerArtUrl, PrintedFace } from './CardFaceArt';
 import { PICKER_CARD_BOX } from './cardSizing';
 import { RARITY_LABEL } from '../data/jokers';
 
@@ -136,10 +136,9 @@ export const JokerSlot: React.FC<JokerSlotProps> = ({
             <div className="absolute inset-0 pointer-events-none bg-gradient-to-b from-slate-950/80 via-transparent to-slate-950/85" />
           </>
         ) : (
-          <div
-            className="absolute inset-0 opacity-20 pointer-events-none"
-            style={{ backgroundColor: joker.accentColor }}
-          />
+          <div className="absolute inset-0 pointer-events-none">
+            <PrintedFace icon={joker.icon} color={joker.accentColor} />
+          </div>
         )}
 
         {/* Top bar: Rarity & Icon */}
@@ -147,11 +146,10 @@ export const JokerSlot: React.FC<JokerSlotProps> = ({
           <span className={`text-[10px] sm:text-[11px] font-pixel px-0.5 sm:px-1 py-0.5 rounded font-bold uppercase ${rarityBadge}`}>
             {isSmall ? RARITY_LABEL[joker.rarity].slice(0, 3) : RARITY_LABEL[joker.rarity]}
           </span>
-          {!artUrl && <span className={`${isSmall ? 'text-xs' : 'text-sm'}`}>{joker.icon}</span>}
         </div>
 
         {/* Center: Character Portrait / Emblem */}
-        {artUrl ? (
+        {(
           // The art already is the portrait, so the name hugs the bottom bar
           // instead of sitting across the character's face.
           !isSmall && (
@@ -159,17 +157,6 @@ export const JokerSlot: React.FC<JokerSlotProps> = ({
               {joker.name}
             </span>
           )
-        ) : (
-          <div className="my-auto flex flex-col items-center justify-center z-10 text-center">
-            <div className={`${isSmall ? 'text-base sm:text-xl' : 'text-xl sm:text-2xl'} drop-shadow filter`}>
-              {joker.icon}
-            </div>
-            {!isSmall && (
-              <span className="text-[11px] sm:text-[12px] font-pixel font-bold leading-tight mt-0.5 line-clamp-1 text-center text-amber-300">
-                {joker.name}
-              </span>
-            )}
-          </div>
         )}
 
         {/* Bottom Bar: Action / Trigger Indicator */}

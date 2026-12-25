@@ -17,6 +17,10 @@ export interface RoundSummaryData {
   cashEarned: number;
   interestEarned: number;
   briscolaBonus: number;
+  /** Dollars the jolly pay at the end of the encounter. */
+  jokerBonus?: number;
+  /** Paid for getting up before the stock ran out. */
+  cashOutBonus?: number;
   capturedCarichi: { rank: number; suit: string; points: number }[];
   activeJokersCount: number;
   victory: VictoryCheck;
@@ -43,4 +47,6 @@ export interface GameOverSummaryData {
   endlessAnte?: number;
   endlessTierName?: string;
   isNewEndlessRecord?: boolean;
+  /** The date of the partita del giorno, when this run was one. */
+  daily?: string;
 }

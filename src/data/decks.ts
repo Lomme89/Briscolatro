@@ -34,7 +34,7 @@ export const ALL_DECKS: DeckDefinition[] = [
     id: 'deck_denari',
     name: 'Mazzo Siciliano d\'Oro',
     subtitle: 'Ricchezza e Prosperità',
-    description: 'Inizia con $14 in contanti e il Jolly "L\'Orafo di Palermo" (+35 Chips e +$1 per ogni Denari catturato).',
+    description: 'Inizia con $14 in contanti e il Jolly "L\'Orafo di Palermo" (+45 Chips e +$1 per ogni Denari catturato).',
     icon: '🪙',
     color: '#eab308',
     unlocked: false,

@@ -1,4 +1,4 @@
-import { BuyerPolicy, jokerAppeal, RunPolicy } from './runSim';
+import { BuyerPolicy, jokerAppeal, lessonCost, RunPolicy } from './runSim';
 import { CONSERVATIVE, HYBRID } from './policies';
 
 /**
@@ -21,6 +21,18 @@ import { CONSERVATIVE, HYBRID } from './policies';
  * with it.
  */
 const INTEREST_STEP = 5;
+
+/** Lessons are the cheap permanent upgrade: taken while the wallet keeps its reserve. */
+function takeLessons(
+  state: Parameters<BuyerPolicy['shop']>[0],
+  offer: Parameters<BuyerPolicy['shop']>[1],
+  actions: Parameters<BuyerPolicy['shop']>[2],
+  reserve: number
+): void {
+  for (const id of [...offer.lessons]) {
+    if (state.money - lessonCost(state, id) >= reserve) actions.buyLesson(id);
+  }
+}
 
 /**
  * A. Prima i soldi.
@@ -64,6 +76,7 @@ const ECONOMY_FIRST: BuyerPolicy = {
       if (room(cost)) actions.openPack(pack, cost);
     }
 
+    if (seeded) takeLessons(state, offer, actions, float);
     if (seeded) spendTheChange(state, offer, actions, discount);
   },
 };
@@ -120,6 +133,7 @@ const JOKER_ENGINE: BuyerPolicy = {
         break;
       }
     }
+    takeLessons(state, offer, actions, 0);
   },
 };
 
@@ -143,6 +157,8 @@ const DECK_UPGRADES: BuyerPolicy = {
       if (state.money < cost + 3) break;
       if (!actions.openPack(pack, cost)) break;
     }
+
+    takeLessons(state, offer, actions, 5);
 
     // A free slot is still a free slot: a jolly on the shelf and room for it is
     // not something a deck build should walk past.
@@ -226,6 +242,8 @@ export const BALANCED: BuyerPolicy = {
       if (state.money >= cost + 5) actions.buyJoker(joker, cost);
     }
 
+    takeLessons(state, offer, actions, 5);
+
     for (const pack of [...offer.packs]) {
       const cost = Math.max(1, pack.cost - discount);
       if (state.money >= cost + 8) actions.openPack(pack, cost);
@@ -284,6 +302,8 @@ export const CASH_HOARDER: BuyerPolicy = {
       const cost = Math.max(1, card.cost - discount);
       if (state.money >= cost) actions.buyUno(card, cost);
     }
+
+    if (state.jokers.length > 0) takeLessons(state, offer, actions, float);
 
     const idle = () => state.money - float;
     const ranked = [...offer.jokers].sort((a, b) => jokerAppeal(b) - jokerAppeal(a));
@@ -349,6 +369,8 @@ const AGGRESSIVE_SPENDER: BuyerPolicy = {
       } else break;
     }
 
+    takeLessons(state, offer, actions, RESERVE);
+
     for (const voucher of [...offer.vouchers]) {
       if (state.money - voucher.cost >= RESERVE) actions.buyVoucher(voucher);
     }
@@ -385,6 +407,8 @@ const TRADITIONAL_BUYER: BuyerPolicy = {
         if (state.money >= cost + 8) actions.buyJoker(joker, cost);
       }
     }
+
+    takeLessons(state, offer, actions, 5);
 
     const useful = offer.vouchers.find((v) => v.id === 'v_scarto' || v.id === 'v_interessi');
     if (useful && state.money >= useful.cost + 5) actions.buyVoucher(useful);

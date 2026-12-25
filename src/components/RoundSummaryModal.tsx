@@ -50,7 +50,10 @@ export const RoundSummaryModal: React.FC<RoundSummaryModalProps> = ({
   const modeInfo = VICTORY_MODES[data.victory.mode];
   const hud = getVictoryHudPresentation(data.victory.mode);
   const headline = victoryHeadline(data.victory, data.playerTrickPoints);
-  const totalCash = data.cashEarned + data.interestEarned + data.briscolaBonus;
+  const jokerBonus = data.jokerBonus ?? 0;
+  const cashOutBonus = data.cashOutBonus ?? 0;
+  const totalCash =
+    data.cashEarned + data.interestEarned + data.briscolaBonus + jokerBonus + cashOutBonus;
 
   const subject = [
     `Ante ${data.ante}`,
@@ -146,6 +149,14 @@ export const RoundSummaryModal: React.FC<RoundSummaryModalProps> = ({
                     label="Maggioranza briscola"
                     note="oltre 60"
                     value={`+$${data.briscolaBonus}`}
+                  />
+                )}
+                {jokerBonus > 0 && <ReceiptLine label="Mance dei Jolly" value={`+$${jokerBonus}`} />}
+                {cashOutBonus > 0 && (
+                  <ReceiptLine
+                    label="Alzato in anticipo"
+                    note={`dopo ${data.totalTricks} prese`}
+                    value={`+$${cashOutBonus}`}
                   />
                 )}
                 <div className="pt-2.5 mt-1.5 border-t-2 border-double border-[rgba(58,44,24,0.55)]">

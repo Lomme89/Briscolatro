@@ -55,15 +55,15 @@ export interface RoundOutcomeResult {
  * These numbers are measured, not guessed: `src/game/__sim__` plays whole runs
  * with the real engine, AI and scoring, and each ante is set to roughly a third
  * to a half of what a reference build scores there. The step between antes is
- * widest where the run's power spikes (x4.4 into ante 3, when the shop has
- * finally armed a build) and narrows to x2.0 at the end, because the player's
+ * widest where the run's power spikes (x3.3 into ante 3, when the shop has
+ * finally armed a build) and narrows to x2.2 at the end, because the player's
  * own scaling decelerates once the joker slots are full - a constant multiplier
  * would either trivialise the mid-game or wall the end of the run.
  *
  * Ante 1 keeps the traditional 300: it is beatable with no jokers at all, and it
  * is the only blind that is.
  */
-export const ANTE_BASE_TARGETS = [300, 900, 4000, 11000, 28000, 70000, 150000, 300000];
+export const ANTE_BASE_TARGETS = [300, 800, 2600, 7000, 18000, 45000, 100000, 220000];
 
 /**
  * Un Ante, due incontri.

@@ -1,15 +1,17 @@
 {
   "id": "./",
-  "name": "Briscolatro - Roguelike Briscola",
+  "name": "Briscolatro: la Briscola roguelike",
   "short_name": "Briscolatro",
-  "description": "Il roguelike di Briscola all'italiana in stile Balatro con Jolly, Carte Sola e potenziamenti.",
+  "description": "La Briscola che conosci, con Jolly da bisca, Boss che barano e punteggi fuori scala.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#0b0f19",
-  "theme_color": "#0b0f19",
-  "categories": ["games", "entertainment"],
+  "background_color": "#1d120a",
+  "theme_color": "#1d120a",
+  "categories": [
+    "games",
+    "entertainment"
+  ],
   "icons": [
     {
       "src": "icon-192.png",
@@ -35,5 +37,6 @@
       "type": "image/svg+xml",
       "purpose": "any"
     }
-  ]
+  ],
+  "lang": "it"
 }

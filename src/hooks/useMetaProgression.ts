@@ -42,7 +42,10 @@ function readModeRecord(key: string): ModeRecord {
 function readUnlockedDecks(): string[] {
   try {
     const saved = localStorage.getItem('briscolatro_unlocked_decks');
-    return saved ? JSON.parse(saved) : DEFAULT_UNLOCKED_DECKS;
+    const parsed: unknown = saved ? JSON.parse(saved) : null;
+    if (!Array.isArray(parsed)) return DEFAULT_UNLOCKED_DECKS;
+    const ids = parsed.filter((id): id is string => typeof id === 'string');
+    return ids.length > 0 ? ids : DEFAULT_UNLOCKED_DECKS;
   } catch {
     return DEFAULT_UNLOCKED_DECKS;
   }

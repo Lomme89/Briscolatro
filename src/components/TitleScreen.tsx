@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { Armchair, BookOpen, Download, Eraser, Lamp, WalletCards } from 'lucide-react';
+import { Armchair, Award, BookOpen, CalendarDays, Download, Eraser, Lamp, WalletCards } from 'lucide-react';
 import { PlayingCard } from '../types/game';
 import { PixelCard } from './PixelCard';
 import { MenuCard, MenuEntry, MenuRule, PaperScrap } from './diegetic/Paper';
@@ -12,6 +12,10 @@ interface TitleScreenProps {
   isStandalone: boolean;
   onResume: () => void;
   onNewRun: () => void;
+  /** Today's best score on the daily table, or null if not played yet. */
+  dailyScore: number | null;
+  onDaily: () => void;
+  onOpenAlbo: () => void;
   onAbandon: () => void;
   onOpenTutorial: () => void;
   onOpenSettings: () => void;
@@ -35,6 +39,9 @@ export function TitleScreen({
   isStandalone,
   onResume,
   onNewRun,
+  dailyScore,
+  onDaily,
+  onOpenAlbo,
   onAbandon,
   onOpenTutorial,
   onOpenSettings,
@@ -95,7 +102,7 @@ export function TitleScreen({
 
           <MenuRule className="my-4 sm:my-5" />
 
-          <div className="space-y-3.5 sm:space-y-4">
+          <div className="space-y-1.5 sm:space-y-2">
             {hasResumableRun && (
               <MenuEntry
                 label="Riprendi la partita"
@@ -114,6 +121,22 @@ export function TitleScreen({
               tone={hasResumableRun ? 'ink' : 'accent'}
               size={hasResumableRun ? 'md' : 'lg'}
               onClick={onNewRun}
+            />
+
+            <MenuEntry
+              label="Partita del giorno"
+              note={dailyScore === null ? 'Uguale per tutti' : `Oggi ${dailyScore.toLocaleString('it-IT')}`}
+              icon={<CalendarDays {...stroke} />}
+              size="sm"
+              onClick={onDaily}
+            />
+
+            <MenuEntry
+              label="L'albo del bar"
+              note="Traguardi e Jolly"
+              icon={<Award {...stroke} />}
+              size="sm"
+              onClick={onOpenAlbo}
             />
 
             <MenuEntry

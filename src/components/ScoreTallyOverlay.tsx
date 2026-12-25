@@ -18,6 +18,10 @@ interface ScoreTallyProps {
    * reading the order is the point, a finished number ramping is not.
    */
   steps?: ScoreStep[];
+  /** The kind of trick this was, with its level. */
+  trickLabel?: string;
+  /** Each source as it is counted, so the table can light up whoever paid. */
+  onStep?: (step: ScoreStep) => void;
   /** Where the count starts, before any step. Defaults to the totals. */
   baseChips?: number;
   baseMult?: number;
@@ -50,6 +54,8 @@ export const ScoreTallyOverlay: React.FC<ScoreTallyProps> = ({
   playerWon,
   multReasons = [],
   steps = [],
+  trickLabel,
+  onStep,
   baseChips,
   baseMult,
   fastMode = false,
@@ -86,6 +92,8 @@ export const ScoreTallyOverlay: React.FC<ScoreTallyProps> = ({
 
   const onCompleteRef = React.useRef(onComplete);
   onCompleteRef.current = onComplete;
+  const onStepRef = React.useRef(onStep);
+  onStepRef.current = onStep;
   const onImpactRef = React.useRef(onImpact);
   onImpactRef.current = onImpact;
   const completedRef = React.useRef(false);
@@ -110,7 +118,7 @@ export const ScoreTallyOverlay: React.FC<ScoreTallyProps> = ({
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.code !== 'Space' || event.repeat) return;
+      if ((event.code !== 'Space' && event.code !== 'Enter') || event.repeat) return;
       event.preventDefault();
       skipAnimation();
     };
@@ -137,6 +145,7 @@ export const ScoreTallyOverlay: React.FC<ScoreTallyProps> = ({
 
     const timer = setTimeout(() => {
       sound.playScoreTick(stepIndex + 1);
+      onStepRef.current?.(steps[stepIndex]);
       setStepIndex((i) => i + 1);
     }, pace(stepIndex === 0 ? 320 : 230));
     return () => clearTimeout(timer);
@@ -277,7 +286,7 @@ export const ScoreTallyOverlay: React.FC<ScoreTallyProps> = ({
                 CHIPS
               </div>
               <div className="text-2xl sm:text-3xl font-pixel text-blue-100 font-bold tabular-nums mt-1">
-                {displayChips}
+                {displayChips.toLocaleString('it-IT')}
               </div>
             </motion.div>
 
@@ -297,7 +306,7 @@ export const ScoreTallyOverlay: React.FC<ScoreTallyProps> = ({
                 MOLT.
               </div>
               <div className="text-2xl sm:text-3xl font-pixel text-red-100 font-bold tabular-nums mt-1">
-                {Number.isInteger(displayMult) ? displayMult : displayMult.toFixed(2)}
+                {displayMult.toLocaleString('it-IT', { maximumFractionDigits: 2 })}
               </div>
             </motion.div>
           </div>
@@ -314,10 +323,10 @@ export const ScoreTallyOverlay: React.FC<ScoreTallyProps> = ({
             className="w-full bg-gradient-to-r from-amber-950 via-amber-900 to-amber-950 border-3 border-amber-300 px-3 py-2.5 rounded-2xl text-center pixel-box"
           >
             <div className="text-[12px] sm:text-[13px] font-pixel text-amber-300/90 uppercase tracking-widest">
-              PRESA TUA · +{trickPoints} PT
+              {trickLabel ?? 'Presa tua'} · +{trickPoints} PT
             </div>
             <div className="text-4xl sm:text-5xl font-pixel text-amber-300 font-bold leading-none tabular-nums mt-1.5">
-              +{displayTotal.toLocaleString()}
+              +{displayTotal.toLocaleString('it-IT')}
             </div>
           </motion.div>
 

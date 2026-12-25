@@ -367,12 +367,12 @@ describe('Il Conto Sospeso', () => {
 });
 
 describe('Il Contacarte', () => {
-  it('paga +8 Mult se il rango avversario era gia\' uscito', () => {
+  it('paga +14 Mult se il rango avversario era gia\' uscito', () => {
     const ctx = context(
       { playerCard: card('coppe', 1, 'p'), opponentCard: card('bastoni', 7, 'o_sette') },
       { seenRanksBeforeTrick: new Set([7]) }
     );
-    expect(apply([joker('j_contacarte')], ctx).multToAdd).toBe(8);
+    expect(apply([joker('j_contacarte')], ctx).multToAdd).toBe(14);
   });
 
   it('la presa corrente non puo\' auto-soddisfare la condizione', () => {
@@ -396,7 +396,7 @@ describe('Il Contacarte', () => {
       { playerCard: card('coppe', 1, 'p'), opponentCard: card('bastoni', 7, 'o_sette') },
       { seenRanksBeforeTrick: new Set([7]) }
     );
-    expect(apply([joker('j_contacarte')], ctx).multToAdd).toBe(8);
+    expect(apply([joker('j_contacarte')], ctx).multToAdd).toBe(14);
   });
 });
 
@@ -407,8 +407,8 @@ describe('Il Segnapunti', () => {
       context(crossWin(), { roundPointsTaken, opponentPointsTaken })
     ).multToAdd;
 
-  it('paga +8 Mult da dietro nei Punti Briscola', () => {
-    expect(fire(10, 21)).toBe(8);
+  it('paga +20 Mult da dietro nei Punti Briscola', () => {
+    expect(fire(10, 21)).toBe(20);
   });
 
   it('non paga in pareggio', () => {
@@ -512,8 +512,8 @@ describe('catalogo dei nuovi jolly', () => {
     expect(describedBy('j_conto_sospeso').description).toContain(
       `$${CONTO_SOSPESO_SPEND_THRESHOLD}`
     );
-    expect(describedBy('j_contacarte').description).toContain('+8 Mult');
-    expect(describedBy('j_segnapunti').description).toContain('+8 Mult');
+    expect(describedBy('j_contacarte').description).toContain('+14 Mult');
+    expect(describedBy('j_segnapunti').description).toContain('+20 Mult');
   });
 
   it('ogni copia acquistata ha il proprio instanceId e le proprie stats', () => {

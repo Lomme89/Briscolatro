@@ -1,5 +1,22 @@
 @import "tailwindcss";
 
+/* Il font viaggia col gioco: offline deve restare lui, non il sans di sistema.
+   Jersey 15, SIL Open Font License 1.1. */
+@font-face {
+  font-family: 'Jersey 15';
+  src: url('./assets/fonts/jersey-15-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Jersey 15';
+  src: url('./assets/fonts/jersey-15-latin-ext.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+2020, U+20A0-20AB, U+20AD-20C4;
+}
+
 @layer base {
   :root {
     /* Una sola voce: Jersey 15, pixel font a lettere miste con C, B e 8 ben
@@ -10,6 +27,10 @@
     --font-condensed: 'Jersey 15', system-ui, sans-serif;
     --font-retro: 'Jersey 15', system-ui, sans-serif;
   }
+
+  /* Jersey 15 ha un peso solo: il grassetto finto del browser lo impasta fino
+     a chiudere le lettere. Meglio niente grassetto che un grassetto illeggibile. */
+  html { font-synthesis: none; }
 
   body {
     font-family: var(--font-retro);
@@ -676,7 +697,7 @@ button:focus-visible, [role='button']:focus-visible, input:focus-visible {
 .game-hand-actions button:first-child:enabled { background: #d8ba7e; color: #17231c; border-color: #d8ba7e; }
 .game-hand-actions button:first-child:enabled:hover { background: #eed5a0; }
 .game-hand-actions button:disabled { opacity: 1; background: #142019; color: #a9b3a9; border-color: #405045; }
-.game-hand-actions button:last-child:enabled { background: #27332a; color: #efb8a5; border-color: #a5725f; }
+.game-hand-actions button:not(:first-child):not(.cash-out-btn):enabled { background: #27332a; color: #efb8a5; border-color: #a5725f; }
 .game-turn-status { width: 100%; padding-top: 6px; min-height: 28px; text-wrap: balance; }
 .game-turn-status .animate-ping { animation: none; }
 .game-hand .table-card-drawer-trigger { margin-top: 5px; background: transparent; box-shadow: none; color: #d8ba7e; border-radius: 0; }
@@ -753,3 +774,117 @@ button:focus-visible, [role='button']:focus-visible, input:focus-visible {
 .price-btn-ghost { background: transparent; color: var(--chalk-yellow); border: 1px solid rgba(240, 207, 108, 0.6); box-shadow: none; }
 .price-btn-ghost:hover:enabled { background: rgba(240, 207, 108, 0.12); }
 .price-btn-ghost:disabled { background: transparent; border-color: #2c3b31; }
+
+/* ---------------------------------------------------------------------------
+   LA DOTAZIONE SUL TAVOLO
+   Telefono: una striscia sopra il panno. Desktop: due colonne nello spazio ai
+   lati, che prima restava vuoto mentre i jolly stavano chiusi in un cassetto.
+   --------------------------------------------------------------------------- */
+.build-rails { display: flex; gap: 6px; flex-shrink: 0; margin-top: 4px; min-width: 0; }
+.build-rail { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 52px; padding: 4px 8px; background: #1b2922; border: 1px solid #3c4b40; border-radius: 6px; text-align: left; font-family: var(--font-condensed); }
+.build-rail-jokers { flex: 1 1 auto; cursor: pointer; }
+.build-rail-jokers:hover { border-color: #75613d; }
+.build-rail-sola { flex: 0 0 auto; }
+.build-rail-title { flex-shrink: 0; font-size: 15px; line-height: 1; color: #c3c0af; display: flex; flex-direction: column; gap: 3px; }
+button.build-rail-title { cursor: pointer; min-height: 44px; justify-content: center; }
+.build-rail-title b { color: #e8c766; font-weight: 400; font-size: 17px; font-variant-numeric: tabular-nums; }
+.build-rail-cards { display: flex; gap: 5px; min-width: 0; flex: 1 1 auto; }
+.build-rail-empty { font-size: 16px; color: #8f9a8f; line-height: 1.1; }
+.build-rail-card { position: relative; display: block; flex: 0 1 34px; min-width: 18px; }
+button.build-rail-card { cursor: pointer; }
+button.build-rail-card:disabled { cursor: default; opacity: .6; }
+.build-rail-art { display: grid; place-items: center; width: 100%; height: 44px; overflow: hidden; border-radius: 4px; border: 1px solid #75613d; background: #101a15; }
+.build-rail-card[data-firing='true'] { z-index: 5; }
+.build-rail-card[data-firing='true'] .build-rail-art { border-color: #ffe08a; box-shadow: 0 0 0 2px #ffe08a; }
+.build-rail-card[data-armed='true'] .build-rail-art { box-shadow: 0 0 0 2px #e2766a; }
+.build-rail-card[data-silenced='true'] .build-rail-art { filter: grayscale(1); opacity: .4; }
+.build-rail-growth { position: absolute; right: -3px; bottom: -3px; padding: 0 3px; font-size: 12px; line-height: 14px; background: #e8c766; color: #20251f; border-radius: 3px; white-space: nowrap; }
+.build-rail-name { display: none; }
+.build-rail :focus-visible, .build-rail:focus-visible { outline: 2px solid #e8c766; outline-offset: 2px; }
+
+@media (min-width: 640px) and (max-height: 500px) {
+  .build-rail { min-height: 38px; padding-block: 2px; }
+  .build-rail-art { height: 32px; }
+  .build-rail-card { flex-basis: 26px; }
+  .build-rail-title { flex-direction: row; align-items: center; gap: 6px; }
+}
+
+@media (min-width: 1040px) and (min-height: 620px) {
+  .build-rails { display: contents; }
+  .build-rail { position: absolute; top: 8px; width: 118px; flex-direction: column; align-items: stretch; padding: 10px; gap: 9px; max-height: calc(100dvh - 24px); }
+  .build-rail-jokers { right: calc(100% + 4px); }
+  .build-rail-sola { left: calc(100% + 4px); }
+  .build-rail-title { flex-direction: row; justify-content: space-between; align-items: baseline; min-height: 0; font-size: 18px; }
+  button.build-rail-title { min-height: 28px; align-items: center; justify-content: space-between; }
+  .build-rail-title b { font-size: 19px; }
+  .build-rail-cards { flex-direction: column; gap: 9px; }
+  .build-rail-card { flex: 0 0 auto; width: 100%; }
+  .build-rail-art { height: clamp(76px, 13dvh, 118px); width: 72%; margin-inline: auto; }
+  .build-rail-name { display: block; font-size: 15px; line-height: 1.05; margin-top: 4px; text-align: center; color: #f3e7bd; }
+  .build-rail-jokers[data-crowded='true'] .build-rail-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 6px; }
+  .build-rail-jokers[data-crowded='true'] .build-rail-art { width: 100%; height: 66px; }
+  .build-rail-jokers[data-crowded='true'] .build-rail-name { font-size: 12px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+}
+@media (min-width: 1240px) and (min-height: 620px) {
+  .build-rail { width: 164px; }
+}
+
+/* Alzarsi dal tavolo: l'unico tasto pieno del panno, perche' e' l'unico che
+   chiude la manche. */
+.cash-out-btn { font-family: var(--font-condensed); font-size: 21px; line-height: 1; padding: 0 14px; min-height: 48px; border-radius: 6px; background: #e8c766; color: #20251f; cursor: pointer; white-space: nowrap; }
+.cash-out-btn:hover { background: #f3dda1; }
+
+/* Il Jolly senza ritratto: la sua figura stampata grande su un ovale di carta. */
+.printed-face { container-type: size; display: grid; place-items: center; width: 100%; height: 100%; }
+.printed-face > span { display: grid; place-items: center; width: 82cqw; height: 78cqh; border-radius: 50%; background: #f0e7d2; box-shadow: inset 0 0 0 2px rgba(47, 36, 24, 0.35); font-size: min(46cqw, 40cqh); line-height: 1; }
+.cash-out-btn:focus-visible { outline: 2px solid #fff3cf; outline-offset: 2px; }
+@media (max-width: 639px) { .cash-out-btn { font-size: 19px; padding: 0 10px; } }
+
+/* --- Le finestre di carta -------------------------------------------------- */
+.paper-dialog { margin: auto; padding: 12px; width: min(100%, 560px); max-width: 100vw; max-height: 100dvh; background: transparent; border: 0; overflow: visible; color: #2f2418; }
+.paper-dialog[data-size='sm'] { width: min(100%, 420px); }
+.paper-dialog[data-size='lg'] { width: min(100%, 760px); }
+.paper-dialog[data-size='xl'] { width: min(100%, 1040px); }
+.paper-dialog::backdrop { background: rgba(9, 6, 3, 0.82); }
+.paper-dialog[open] { animation: paper-in 190ms cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes paper-in { from { transform: translateY(18px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .paper-dialog[open] { animation: none; } }
+.paper-dialog-sheet { display: flex; flex-direction: column; max-height: calc(100dvh - 24px); border-radius: 4px; overflow: hidden; }
+.paper-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 18px 12px; border-bottom: 3px double rgba(158, 58, 46, 0.5); flex-shrink: 0; }
+.paper-dialog-head h2 { font-family: var(--font-pixel); font-size: 27px; line-height: 1; color: #9e3a2e; text-wrap: balance; }
+.paper-dialog-head p { font-family: var(--font-retro); font-size: 17px; line-height: 1.2; color: #5f4f3a; margin-top: 6px; }
+.paper-dialog-close { flex-shrink: 0; display: grid; place-items: center; width: 44px; height: 44px; margin: -8px -8px 0 0; border-radius: 4px; cursor: pointer; }
+.paper-dialog-close:hover { background: rgba(47, 36, 24, 0.1); }
+.paper-dialog-toolbar { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 18px 0; }
+.paper-dialog-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 18px 18px; font-family: var(--font-retro); font-size: 18px; line-height: 1.3; scrollbar-color: #a08b6d transparent; }
+.paper-dialog-foot { flex-shrink: 0; display: flex; gap: 10px; padding: 12px 18px max(14px, env(safe-area-inset-bottom)); border-top: 1px solid rgba(47, 36, 24, 0.25); }
+.paper-dialog-foot > * { flex: 1; }
+.paper-dialog h3 { font-family: var(--font-pixel); font-size: 21px; line-height: 1.1; color: #2f2418; }
+.paper-dialog :focus-visible { outline: 2px solid #9e3a2e; outline-offset: 2px; }
+.paper-btn { font-family: var(--font-pixel); font-size: 18px; line-height: 1.05; min-height: 44px; padding: 8px 14px; border-radius: 4px; border: 2px solid rgba(47, 36, 24, 0.55); color: #2f2418; cursor: pointer; transition: background-color 120ms ease-out; }
+.paper-btn:hover:enabled { background: rgba(47, 36, 24, 0.1); }
+.paper-btn:active:enabled { transform: translateY(1px); }
+.paper-btn[data-variant='primary'], .paper-btn[aria-pressed='true'] { background: #2f2418; border-color: #2f2418; color: #f7efda; }
+.paper-btn[data-variant='primary']:hover:enabled { background: #4a3826; }
+.paper-btn[data-variant='danger'] { border-color: #9e3a2e; color: #9e3a2e; }
+.paper-btn[data-variant='danger']:hover:enabled { background: rgba(158, 58, 46, 0.12); }
+.paper-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.paper-note { padding: 10px 12px; border: 1px dashed rgba(47, 36, 24, 0.45); border-radius: 3px; }
+.paper-note[data-tone='red'] { border-color: #9e3a2e; color: #8a2f24; }
+.paper-rows > * + * { border-top: 1px dotted rgba(47, 36, 24, 0.4); }
+.lesson-list { display: grid; gap: 6px; margin-top: 20px; }
+.lesson-list h3 { margin-bottom: 4px; }
+.lesson-line { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; font-size: 18px; line-height: 1.15; }
+.lesson-line small { display: block; font-size: 16px; color: #c3c0af; }
+.lesson-line b { font-weight: 400; color: #e8c766; white-space: nowrap; }
+
+.paper-switch { width: 60px; height: 44px; padding: 8px 0; cursor: pointer; }
+.paper-switch > span { display: block; position: relative; height: 28px; border: 2px solid rgba(47, 36, 24, 0.55); border-radius: 4px; transition: background-color 120ms ease-out; }
+.paper-switch > span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 18px; border-radius: 2px; background: #6b5a44; transition: transform 140ms ease-out; }
+.paper-switch[aria-checked='true'] > span { background: #2f5d4a; border-color: #2f5d4a; }
+.paper-switch[aria-checked='true'] > span::after { transform: translateX(28px); background: #f7efda; }
+
+/* Il consiglio copre l'angolo dell'avversario, mai le carte da giocare. */
+.table-coach { position: absolute; top: 6px; left: 6px; right: 6px; z-index: 45; padding: 10px 12px; border-radius: 3px; font-family: var(--font-retro); font-size: 18px; line-height: 1.2; color: #2f2418; }
+.table-coach .paper-btn { font-size: 17px; min-height: 44px; padding-block: 4px; }
+@media (min-width: 640px) { .table-coach { left: 50%; right: auto; width: 480px; transform: translateX(-50%); } }
