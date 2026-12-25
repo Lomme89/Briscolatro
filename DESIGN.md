@@ -183,3 +183,17 @@ scelta. Nessuna policy del simulatore lo usava. Ora i mazzi partono da 0 scarti
 (tranne il Mazzo delle Spade, che lo ha come vantaggio dichiarato) e il tasto
 compare solo quando un Jolly, un tagliando, un sigillo o una Carta Sola te ne
 dà uno: lo Scarta diventa una ricompensa della build, non un tasto spento.
+
+## Chi hai davanti, e cosa si sente
+
+- **Ritratti** (`scripts/art`): un mezzobusto per personaggio, sei espressioni in fila
+  (calmo, contento, arrabbiato, stupito, pensieroso, occhi chiusi). Il bordo del tavolo
+  li taglia: devono sembrare seduti, non un'icona.
+- **Fumetto e foglietto** sono due cose diverse: nel fumetto parla chi hai davanti, sul
+  foglietto c'è cosa è successo al tavolo.
+- **Musica** (`songs.ts`): un brano per locale, più uno per la bottega. L'intensità
+  aggiunge strumenti, l'Endless scorda la banda.
+- **Campioni**: un file `src/assets/sounds/<nome>_1.wav` sostituisce il suono sintetico
+  con quel nome.
+- **Testi**: frasi corte, numeri prima delle condizioni. *Presa*, *manche*, *partita*;
+  mai trick, round, run. Si scherza nelle battute, non nelle regole.

@@ -458,7 +458,7 @@ export const JOKER_EFFECTS = {
       if (didTrigger) {
         triggeredJokerIds.push(joker.id);
         const source = { sourceJokerId: joker.id, sourceJokerInstanceId: joker.instanceId };
-        const label = joker.italianTitle || joker.name;
+        const label = joker.name;
         pushStep(steps, { kind: 'chips', amount: chipsToAdd - beforeChips, label, ...source });
         pushStep(steps, { kind: 'mult', amount: multToAdd - beforeMult, label, ...source });
         pushStep(steps, { kind: 'xmult', amount: beforeXMult === 0 ? 1 : xMultToMultiply / beforeXMult, label, ...source });

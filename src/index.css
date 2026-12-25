@@ -888,3 +888,160 @@ button.build-rail-card:disabled { cursor: default; opacity: .6; }
 .table-coach { position: absolute; top: 6px; left: 6px; right: 6px; z-index: 45; padding: 10px 12px; border-radius: 3px; font-family: var(--font-retro); font-size: 18px; line-height: 1.2; color: #2f2418; }
 .table-coach .paper-btn { font-size: 17px; min-height: 44px; padding-block: 4px; }
 @media (min-width: 640px) { .table-coach { left: 50%; right: auto; width: 480px; transform: translateX(-50%); } }
+
+/* ---------------------------------------------------------------------------
+   IL TAVOLO, 1.1
+   Cornice di legno attorno al panno, e dall'altra parte una persona vera:
+   mezzobusto, stanza dipinta alle spalle, fumetto.
+   --------------------------------------------------------------------------- */
+.game-felt { border: 7px solid #4a2c17; border-radius: 12px; box-shadow: inset 0 0 0 2px #1c0f07, inset 0 6px 22px rgba(0,0,0,.6), 0 0 0 2px #1c0f07, 0 14px 34px -8px rgba(0,0,0,.85); border-image: none; background-clip: padding-box; }
+.game-hud-frame { background: linear-gradient(180deg, #4b2d18, #2f1c0f); border: 2px solid #1c0f07; border-radius: 10px; box-shadow: inset 0 1px 0 rgba(255,226,178,.22); }
+.game-hud-board { --chalk-dim: #d3bd9b; --chalk-yellow: #f0cf6c; }
+.game-hud-heading { border-bottom-color: rgba(255,226,178,.16); }
+.game-hud-lead-caption { color: #e2d3b8; }
+.game-hud-progress { height: 5px; border-radius: 3px; background: rgba(0,0,0,.4); }
+
+.opponent-stage { position: relative; overflow: hidden; border-radius: 5px 5px 0 0; margin: -6px -6px 0; }
+.opponent-room { position: absolute; inset: 0; background-size: auto 118%; background-position: 50% 12%; filter: brightness(.72) saturate(.9); }
+.opponent-room::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 60% 100% at 50% 20%, rgba(255,214,140,.16), rgba(0,0,0,.5) 100%); }
+.opponent-stage[data-boss] .opponent-room::after { background: radial-gradient(ellipse 60% 100% at 50% 20%, rgba(214,60,40,.24), rgba(20,0,0,.62) 100%); }
+.opponent-bust { position: absolute; bottom: -2px; left: 50%; margin-left: -84px; width: 168px; display: grid; justify-items: center; align-items: end; transform-origin: 50% 100%; filter: drop-shadow(0 6px 8px rgba(0,0,0,.5)); }
+.opponent-sweat { position: absolute; width: 5px; height: 8px; border-radius: 0 60% 60% 60%; rotate: 45deg; background: #d8ecf0; border: 1px solid #17100c; }
+.table-lip { height: 9px; margin: 0 -6px; background: linear-gradient(180deg, #8a5a30, #4a2c17 60%, #2a180c); border-block: 2px solid #1c0f07; box-shadow: 0 8px 12px -4px rgba(0,0,0,.65); }
+
+.opponent-name { position: absolute; left: 10px; top: 10px; width: calc(50% - 88px); display: flex; flex-direction: column; align-items: flex-start; gap: 7px; }
+.opponent-name > span { font-family: var(--font-pixel); font-size: 20px; line-height: 1; padding: 6px 10px 7px; border-radius: 4px; border: 2px solid #1c0f07; max-width: 100%; }
+.opponent-rule { padding: 7px 10px 8px; border-radius: 3px; font-family: var(--font-retro); }
+.opponent-rule h3 { font-size: 15px; line-height: 1.1; color: #9e3a2e; }
+.opponent-rule p { font-size: 17px; line-height: 1.12; margin-top: 2px; }
+.opponent-speech { position: absolute; right: 12px; top: 12px; width: max-content; max-width: calc(50% - 92px); padding: 8px 12px 9px; background: #f7f0dc; color: #2f2418; border: 2px solid #17100c; border-radius: 10px; font-family: var(--font-retro); font-size: 19px; line-height: 1.12; text-wrap: balance; transform-origin: 0 60%; z-index: 3; display: block; }
+.opponent-speech::before { content: ''; position: absolute; left: -10px; top: 16px; width: 12px; height: 12px; background: inherit; border: 2px solid #17100c; border-top-color: transparent; border-right-color: transparent; transform: skewX(28deg) rotate(18deg); }
+.opponent-cards { position: absolute; right: 16px; bottom: -44px; display: flex; gap: 4px; z-index: 2; }
+.opponent-cards > div:nth-of-type(1) { rotate: -5deg; }
+.opponent-cards > div:nth-of-type(3) { rotate: 5deg; }
+.opponent-cards[data-seen] { bottom: 6px; z-index: 4; }
+.opponent-peek { position: absolute; right: 0; top: -20px; font-family: var(--font-retro); font-size: 14px; line-height: 1; padding: 3px 6px; border-radius: 3px; background: #f0cf6c; color: #20251f; }
+
+@media (max-width: 639px) {
+  .game-felt { border-width: 5px; }
+  .opponent-bust { left: -14px; margin-left: 0; width: 126px; }
+  .opponent-room { background-position: 38% 12%; }
+  .opponent-name { left: 104px; top: 7px; width: auto; right: 8px; }
+  .opponent-name > span { font-size: 17px; padding: 3px 8px 4px; }
+  .opponent-speech { left: 112px; right: 10px; top: 38px; max-width: none; font-size: 17px; line-height: 1.08; padding: 5px 9px 6px; }
+  .opponent-speech::before { top: 10px; }
+  .opponent-cards { right: 10px; bottom: -46px; z-index: 1; }
+}
+@media (max-width: 639px) and (max-height: 700px) {
+  .opponent-bust { width: 96px; left: -8px; }
+  .opponent-name { left: 84px; top: 4px; }
+  .opponent-speech { left: 92px; top: 32px; }
+  .opponent-cards { bottom: -56px; }
+}
+@media (min-width: 640px) and (max-height: 500px) {
+  .opponent-bust { left: 0; margin-left: 0; width: 72px; }
+  .opponent-name { left: 76px; top: 6px; width: auto; }
+  .opponent-name > span { font-size: 17px; padding: 3px 8px; }
+  .opponent-speech { left: 76px; right: auto; top: 33px; max-width: 60%; font-size: 16px; padding: 3px 8px; }
+  .opponent-cards { bottom: 6px; }
+}
+
+.trump-call { display: flex; align-items: center; gap: 14px; padding: 12px 20px 14px; border-radius: 6px; border: 2px solid #1c0f07; }
+.trump-call p { display: flex; flex-direction: column; font-family: var(--font-pixel); font-size: 34px; line-height: .9; }
+.trump-call small { font-size: 17px; line-height: 1.2; color: #e2d3b8; }
+.trump-tag { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: 4px 9px 5px; border-radius: 4px; border: 2px solid #1c0f07; font-family: var(--font-pixel); font-size: 17px; line-height: 1; }
+.deck-count { position: absolute; top: -9px; left: -7px; z-index: 15; min-width: 26px; padding: 2px 5px 3px; text-align: center; font-family: var(--font-pixel); font-size: 18px; line-height: 1; border-radius: 4px; border: 2px solid #17100c; background: #f7f0dc; color: #2f2418; font-variant-numeric: tabular-nums; }
+.sola-armed { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-block: 5px; padding: 6px 8px 6px 12px; border-radius: 4px; font-family: var(--font-retro); font-size: 18px; line-height: 1.15; z-index: 20; flex-shrink: 0; }
+.sola-armed b { font-weight: 400; color: #9e3a2e; }
+
+/* L'indice delle carte: numero e seme su carta nuda. */
+.card-index { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 1px 3px 3px 2px; border-radius: 4px 0 5px; font-family: var(--font-pixel); color: #1d1611; line-height: .85; }
+.card-index > span { font-size: 24px; }
+.card-index[data-size='lg'] > span { font-size: 30px; }
+.card-index[data-size='sm'] > span, .card-index[data-size='pick'] > span { font-size: 19px; }
+.card-index[data-size='xs'] > span { font-size: 16px; }
+.card-points { font-family: var(--font-pixel); font-size: 16px; line-height: 1; padding: 2px 4px 3px; border-radius: 0 5px 0 4px; color: #9e3a2e; }
+.card-trump { box-shadow: 0 0 0 2px #17100c, 0 0 0 5px #e8b53a, 0 6px 14px rgba(0,0,0,.5); }
+.card-trump-tag { background: #e8b53a; color: #2a1808; border: 2px solid #17100c; border-radius: 4px; }
+@media (max-width: 639px) { .card-index > span { font-size: 21px; } .card-index[data-size='lg'] > span { font-size: 25px; } }
+
+/* L'incontro: il locale dipinto in alto, e il padrone in piedi davanti. */
+.blind-room { position: absolute; inset: 0 0 auto; height: max(46dvh, 300px); background-size: cover; background-position: 50% 20%; filter: brightness(.7); mask-image: linear-gradient(#000 72%, transparent); }
+.blind-room[data-boss] { filter: brightness(.55) sepia(.35) hue-rotate(-28deg) saturate(1.7); }
+.blind-intro-portrait { margin-bottom: -20px; filter: drop-shadow(0 12px 14px rgba(0,0,0,.6)); }
+.blind-intro-name { position: relative; z-index: 1; padding: 9px 20px 10px; border-radius: 5px; border: 2px solid #1c0f07; }
+@media (max-width: 639px) { .blind-intro-portrait > div { width: 176px !important; height: 176px !important; } }
+@media (max-height: 700px) { .blind-intro-portrait > div { width: 132px !important; height: 132px !important; } }
+
+.title-room { position: absolute; inset: 0; background-size: cover; background-position: 50% 0; filter: brightness(.42); mask-image: linear-gradient(#000 45%, transparent 88%); z-index: -1; }
+.title-regular { position: absolute; bottom: 0; display: none; filter: brightness(.86) drop-shadow(0 0 18px rgba(0,0,0,.7)); }
+@media (min-width: 1100px) and (min-height: 640px) { .title-regular { display: block; } }
+.title-regular-left { left: calc(50% - 540px); }
+.title-regular-right { right: calc(50% - 540px); }
+
+.receipt-face { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; padding-inline: 4px 10px; border-bottom: 3px solid #2f2418; }
+
+.opponent-speech { overflow-wrap: anywhere; width: fit-content; }
+.table-note { position: absolute; left: 50%; translate: -50% 0; z-index: 44; width: max-content; max-width: calc(100% - 28px); padding: 9px 16px 10px; border-radius: 3px; font-family: var(--font-retro); font-size: 19px; line-height: 1.12; text-align: center; text-wrap: balance; pointer-events: none; }
+.empty-slot { border: 2px dashed rgba(233, 223, 198, .2); border-radius: 8px; background: rgba(0, 0, 0, .16); }
+
+/* Ceralacca. */
+.card-seal { position: absolute; top: -7px; right: -7px; z-index: 20; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #17100c; background: var(--wax); box-shadow: inset 0 0 0 3px rgba(255,255,255,.22), inset -2px -3px 0 rgba(0,0,0,.25); font-family: var(--font-pixel); font-size: 14px; line-height: 1; color: #2a1808; }
+.card-seal[data-seal='red'] { --wax: #b5302a; }
+.card-seal[data-seal='gold'] { --wax: #e8b53a; }
+.card-seal[data-seal='blue'] { --wax: #2d64a6; }
+.card-seal[data-seal='purple'] { --wax: #7a3f97; }
+
+/* Il conto della presa. */
+.tally-lost { padding: 14px 22px 15px; border-radius: 4px; font-family: var(--font-pixel); }
+.tally-step { display: inline-block; padding: 4px 11px 5px; border-radius: 4px; border: 2px solid #17100c; font-family: var(--font-pixel); font-size: 18px; line-height: 1; white-space: nowrap; }
+.tally-chips { background: #2d64a6; color: #f3f7fc; }
+.tally-mult { background: #a92f28; color: #fdf3ee; }
+.tally-cash { background: #2f6b45; color: #f0f8f1; }
+.tally-box { flex: 1; padding: 7px 10px 9px; border-radius: 6px; border: 2px solid #17100c; text-align: center; }
+.tally-label { font-family: var(--font-pixel); font-size: 16px; line-height: 1; opacity: .86; }
+.tally-value { font-family: var(--font-pixel); font-size: 36px; line-height: 1; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.tally-total { width: 100%; padding: 9px 12px 12px; border-radius: 6px; border: 2px solid #17100c; text-align: center; color: #e2d3b8; }
+.tally-sum { font-family: var(--font-pixel); font-size: 60px; line-height: .9; margin-top: 3px; font-variant-numeric: tabular-nums; }
+.tally-reason { padding: 3px 8px 4px; border-radius: 3px; background: #f1e7cf; color: #2f2418; font-family: var(--font-retro); font-size: 15px; line-height: 1; }
+
+/* La bottega e' il retro dell'osteria: la stanza si vede dietro l'insegna. */
+.shop-header { position: relative; border: 2px solid #1c0f07; padding-top: 92px; background: linear-gradient(rgba(0,0,0,0) 78px, #1c0f07 78px, #1c0f07 81px, #4b2d18 81px, #331e10), var(--room) 50% 24% / cover; image-rendering: pixelated; }
+@media (max-width: 639px) { .shop-header { padding-top: 66px; background: linear-gradient(rgba(0,0,0,0) 54px, #1c0f07 54px, #1c0f07 57px, #4b2d18 57px, #331e10), var(--room) 50% 24% / cover; } }
+
+/* Telefono in orizzontale: il conto a sinistra, il tavolo si prende tutta
+   l'altezza. In colonna restavano 200px di panno e il tasto Gioca usciva. */
+@media (min-width: 640px) and (max-height: 500px) {
+  .game-screen { display: grid; grid-template: 'conto panno' auto 'jolly panno' minmax(0, 1fr) / 204px minmax(0, 1fr); column-gap: 8px; row-gap: 6px; }
+  .game-hud-frame { grid-area: conto; }
+  .game-hud-stats { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .game-hud-venue { display: none; }
+  .game-screen > .build-rails { grid-area: jolly; align-self: start; }
+  .game-screen > .game-felt { grid-area: panno; margin-block: 0; }
+  .game-screen > .sola-armed { position: absolute; left: 226px; right: 16px; top: 10px; margin: 0; z-index: 46; }
+  .opponent-stage { margin: -6px -10px 0; }
+  .table-lip { margin-inline: -10px; }
+  .game-boss-note > summary { margin-top: 3px; min-height: 30px; }
+  .game-hand .game-hand-cards { margin-top: 14px; }
+}
+
+/* L'insegna del locale prima di sedersi. */
+.blind-intro-venue > div:last-child { padding: 7px 12px 8px; border-radius: 5px; border: 2px solid #1c0f07; background: linear-gradient(180deg, #4b2d18, #331e10); align-items: baseline; }
+@media (min-width: 640px) and (max-height: 500px) {
+  .game-hud-heading { flex-wrap: wrap; row-gap: 2px; }
+  .game-felt { grid-template-columns: minmax(0, .82fr) minmax(218px, 1fr); }
+  .game-hand .game-hand-cards { padding-inline: 0; }
+  .game-hand .game-hand-cards > div { margin-inline: -2px; }
+  .opponent-speech { max-width: calc(100% - 88px); }
+}
+@media (min-width: 640px) and (max-width: 760px) and (max-height: 500px) {
+  .game-screen { grid-template-columns: 168px minmax(0, 1fr); }
+  .game-screen > .sola-armed { left: 190px; }
+  .game-arena { grid-template-columns: 62px minmax(0, 1fr); gap: 4px; }
+}
+/* Su schermi bassi il programma scorre, il tasto per sedersi no. */
+@media (max-height: 700px) {
+  .blind-intro-action { position: sticky; bottom: 0; z-index: 30; padding-block: 10px 6px; background: linear-gradient(transparent, rgba(12, 7, 4, .94) 34%); }
+}
+/* In orizzontale la briscola scoperta non deve coprire la carta calata. */
+@media (min-width: 640px) and (max-height: 500px) { .game-arena > :first-child { zoom: .7; } }

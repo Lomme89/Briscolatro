@@ -208,15 +208,14 @@ export const ScoreTallyOverlay: React.FC<ScoreTallyProps> = ({
             initial={reduceMotion ? { opacity: 0 } : { y: 24, opacity: 0 }}
             animate={reduceMotion ? { opacity: 1 } : { y: 0, opacity: 1, rotate: [-1.5, 1.5, 0] }}
             transition={{ type: 'spring', damping: 16, stiffness: 320 }}
-            className="flex items-center gap-3.5 bg-red-950/92 border-3 border-red-500 px-5 py-3 rounded-2xl pixel-box shadow-2xl"
+            className="tally-lost bar-paper"
           >
-            <span className="text-3xl leading-none">💀</span>
             <div className="text-left leading-tight">
-              <div className="font-pixel text-base sm:text-lg text-red-300 font-bold tracking-wider">
-                PRESA LORO
+              <div className="ink-red text-[26px] leading-none">
+                La prendono loro
               </div>
-              <div className="font-pixel text-[14px] text-red-100/90 mt-1.5 tabular-nums">
-                +{trickPoints} PT · TU {playerBriscolaPoints} · LORO {opponentBriscolaPoints}
+              <div className="ink-dim text-[18px] leading-none mt-1.5 tabular-nums">
+                {trickPoints} pt · tu {playerBriscolaPoints}, loro {opponentBriscolaPoints}
               </div>
             </div>
           </motion.div>
@@ -253,12 +252,12 @@ export const ScoreTallyOverlay: React.FC<ScoreTallyProps> = ({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.14 }}
-                  className={`px-2.5 py-1 font-pixel text-[14px] sm:text-[15px] rounded-lg uppercase border-2 shadow-lg ${
+                  className={`tally-step ${
                     activeStep.kind === 'chips'
-                      ? 'bg-blue-950 border-blue-400 text-blue-200'
+                      ? 'tally-chips'
                       : activeStep.kind === 'dollars'
-                        ? 'bg-emerald-950 border-emerald-400 text-emerald-200'
-                        : 'bg-red-950 border-red-400 text-red-200'
+                        ? 'tally-cash'
+                        : 'tally-mult'
                   }`}
                 >
                   {activeStep.label}{' '}
@@ -280,12 +279,12 @@ export const ScoreTallyOverlay: React.FC<ScoreTallyProps> = ({
                 scale: activeStep?.kind === 'chips' ? 1.06 : 1,
                 boxShadow: activeStep?.kind === 'chips' ? '0 0 18px rgba(59,130,246,0.65)' : 'none',
               }}
-              className="flex-1 bg-blue-950/92 border-2 border-blue-400 px-3 py-2 rounded-xl text-center pixel-box"
+              className="tally-box tally-chips"
             >
-              <div className="text-[12px] sm:text-[13px] font-pixel text-blue-300 uppercase tracking-wider">
-                CHIPS
+              <div className="tally-label">
+                Chips
               </div>
-              <div className="text-2xl sm:text-3xl font-pixel text-blue-100 font-bold tabular-nums mt-1">
+              <div className="tally-value">
                 {displayChips.toLocaleString('it-IT')}
               </div>
             </motion.div>
@@ -300,12 +299,12 @@ export const ScoreTallyOverlay: React.FC<ScoreTallyProps> = ({
                     ? '0 0 18px rgba(239,68,68,0.65)'
                     : 'none',
               }}
-              className="flex-1 bg-red-950/92 border-2 border-red-400 px-3 py-2 rounded-xl text-center pixel-box"
+              className="tally-box tally-mult"
             >
-              <div className="text-[12px] sm:text-[13px] font-pixel text-red-300 uppercase tracking-wider">
-                MOLT.
+              <div className="tally-label">
+                Mult
               </div>
-              <div className="text-2xl sm:text-3xl font-pixel text-red-100 font-bold tabular-nums mt-1">
+              <div className="tally-value">
                 {displayMult.toLocaleString('it-IT', { maximumFractionDigits: 2 })}
               </div>
             </motion.div>
@@ -320,12 +319,12 @@ export const ScoreTallyOverlay: React.FC<ScoreTallyProps> = ({
                   }
                 : {}
             }
-            className="w-full bg-gradient-to-r from-amber-950 via-amber-900 to-amber-950 border-3 border-amber-300 px-3 py-2.5 rounded-2xl text-center pixel-box"
+            className="tally-total wood-sign"
           >
-            <div className="text-[12px] sm:text-[13px] font-pixel text-amber-300/90 uppercase tracking-widest">
-              {trickLabel ?? 'Presa tua'} · +{trickPoints} PT
+            <div className="tally-label">
+              {trickLabel ?? 'Presa tua'} · {trickPoints} pt
             </div>
-            <div className="text-4xl sm:text-5xl font-pixel text-amber-300 font-bold leading-none tabular-nums mt-1.5">
+            <div className="tally-sum painted-sign">
               +{displayTotal.toLocaleString('it-IT')}
             </div>
           </motion.div>
@@ -336,13 +335,13 @@ export const ScoreTallyOverlay: React.FC<ScoreTallyProps> = ({
               {multReasons.map((reason) => (
                 <span
                   key={reason}
-                  className="px-2 py-0.5 bg-red-950/90 border border-red-500/60 text-red-200 font-pixel text-[13px] rounded uppercase"
+                  className="tally-reason"
                 >
                   {reason}
                 </span>
               ))}
-              <span className="px-2 py-0.5 bg-slate-950/90 border border-slate-600 text-slate-300 font-pixel text-[13px] rounded uppercase tabular-nums">
-                TU {playerBriscolaPoints} · LORO {opponentBriscolaPoints}
+              <span className="tally-reason tabular-nums">
+                tu {playerBriscolaPoints}, loro {opponentBriscolaPoints}
               </span>
             </div>
           )}

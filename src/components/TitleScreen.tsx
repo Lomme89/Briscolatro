@@ -1,7 +1,9 @@
 import { motion } from 'motion/react';
 import { Armchair, Award, BookOpen, CalendarDays, Download, Eraser, Lamp, WalletCards } from 'lucide-react';
 import { PlayingCard } from '../types/game';
+import { PixelAvatar } from './PixelAvatar';
 import { PixelCard } from './PixelCard';
+import { placeImage } from './places';
 import { MenuCard, MenuEntry, MenuRule, PaperScrap } from './diegetic/Paper';
 
 interface TitleScreenProps {
@@ -52,6 +54,10 @@ export function TitleScreen({
 
   return (
     <div className="title-screen flex-1 flex flex-col items-center justify-center px-4 py-8 sm:py-10 z-10 relative">
+      {/* L'osteria di sera, con due che ti aspettano. Su telefono resta la sala. */}
+      <div className="title-room pixelated" style={{ backgroundImage: placeImage('theme_rustic_bar') }} aria-hidden />
+      <div className="title-regular title-regular-left" aria-hidden><PixelAvatar characterId="gennaro" emotion="happy" size={288} /></div>
+      <div className="title-regular title-regular-right" aria-hidden><PixelAvatar characterId="assunta" emotion="idle" size={288} /></div>
       <motion.div
         initial={{ y: 18 }}
         animate={{ y: 0 }}
@@ -157,8 +163,8 @@ export function TitleScreen({
 
             {hasResumableRun && (
               <MenuEntry
-                label="Abbandona la run"
-                note="Passa lo straccio"
+                label="Abbandona la partita"
+                note="Si ricomincia da capo"
                 icon={<Eraser {...stroke} />}
                 tone="red"
                 size="sm"

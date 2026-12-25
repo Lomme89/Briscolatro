@@ -44,13 +44,7 @@ export const UnoCardSlot: React.FC<UnoCardSlotProps> = ({
 
   if (!unoCard) {
     return (
-      <div 
-        id="empty-uno-slot"
-        className={`${sizeClasses} border-2 border-dashed border-red-900/40 rounded-xl flex flex-col items-center justify-center text-red-900/60 bg-red-950/20 select-none shrink-0`}
-      >
-        <span className={`${isSmall ? 'text-sm sm:text-base' : 'text-lg sm:text-xl'} opacity-40`}>🔴</span>
-        <span className="text-[10px] sm:text-[11px] font-pixel mt-0.5 opacity-50 font-bold tracking-wider">SOLA</span>
-      </div>
+      <div className={`${sizeClasses} empty-slot`} aria-label="Posto libero" />
     );
   }
 

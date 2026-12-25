@@ -1,6 +1,7 @@
 import { UnoCard, PlayingCard, Suit, Joker } from '../types/game';
 import { ALL_JOKERS } from '../data/jokers';
 import { getUnoDefinitionId, instantiateJoker } from './itemInstances';
+import { getCardName, getSuitDisplayName } from './briscola';
 import { pickRun, randomRun } from './runRng';
 
 export interface UnoActionContext {
@@ -114,8 +115,8 @@ const UNO_EFFECT_HANDLERS: Record<
       newActiveUnoMultiplier: ctx.activeUnoMultiplier,
       newIsReverseActive: ctx.isReverseActive,
       feedbackMessage: cycled > 0
-        ? `+2 Cambio carte (${cycled}) e +60 Chips assegnate!`
-        : 'Tallone esaurito: nessun cambio, +60 Chips assegnate!',
+        ? `Carte cambiate: ${cycled}. +60 Chips.`
+        : 'Mazzo finito, niente cambio. +60 Chips.',
     };
   },
 
@@ -140,8 +141,8 @@ const UNO_EFFECT_HANDLERS: Record<
       newActiveUnoMultiplier: ctx.activeUnoMultiplier,
       newIsReverseActive: ctx.isReverseActive,
       feedbackMessage: cycled > 0
-        ? `+2 Cambio carte (${cycled}) e +$3 incassati!`
-        : 'Tallone esaurito: nessun cambio, +$3 incassati!',
+        ? `Carte cambiate: ${cycled}. +$3.`
+        : 'Mazzo finito, niente cambio. +$3.',
     };
   },
 
@@ -162,7 +163,7 @@ const UNO_EFFECT_HANDLERS: Record<
       newBossDebuffActive: ctx.bossDebuffActive,
       newActiveUnoMultiplier: ctx.activeUnoMultiplier,
       newIsReverseActive: ctx.isReverseActive,
-      feedbackMessage: `Briscola cambiata in ${newSuit.toUpperCase()}! +4 Scarti e +$4!`,
+      feedbackMessage: `Ora comanda ${getSuitDisplayName(newSuit)}. +4 Scarti e +$4.`,
     };
   },
 
@@ -180,7 +181,7 @@ const UNO_EFFECT_HANDLERS: Record<
       newBossDebuffActive: ctx.bossDebuffActive,
       newActiveUnoMultiplier: ctx.activeUnoMultiplier,
       newIsReverseActive: true,
-      feedbackMessage: 'REVERSE ATTIVO: Le Lisce (0 pt) ora battono i Carichi!',
+      feedbackMessage: 'Giravolta: in questa presa vince la più bassa.',
     };
   },
 
@@ -198,7 +199,7 @@ const UNO_EFFECT_HANDLERS: Record<
       newBossDebuffActive: ctx.bossDebuffActive,
       newActiveUnoMultiplier: ctx.activeUnoMultiplier,
       newIsReverseActive: ctx.isReverseActive,
-      feedbackMessage: 'SGAMBETTO: la mano è tua! A semi incrociati la presa la prendi tu.',
+      feedbackMessage: 'Sgambetto: a semi diversi vinci tu.',
       stealLeadCurrentTrick: true,
     };
   },
@@ -226,7 +227,7 @@ const UNO_EFFECT_HANDLERS: Record<
       newBossDebuffActive: ctx.bossDebuffActive,
       newActiveUnoMultiplier: ctx.activeUnoMultiplier,
       newIsReverseActive: ctx.isReverseActive,
-      feedbackMessage: `Colore Briscola trasformato in ${newSuit.toUpperCase()}!`,
+      feedbackMessage: `Ora comanda ${getSuitDisplayName(newSuit)}.`,
     };
   },
 
@@ -260,7 +261,7 @@ const UNO_EFFECT_HANDLERS: Record<
         : null;
 
     if (!given || ctx.opponentHand.length === 0) {
-      return { ...unchanged, feedbackMessage: 'Nessuno scambio possibile.' };
+      return { ...unchanged, feedbackMessage: 'Non c’è niente da scambiare.' };
     }
 
     // Blind pick: the card comes back at random, so the effect never becomes a
@@ -277,7 +278,7 @@ const UNO_EFFECT_HANDLERS: Record<
       ...unchanged,
       newPlayerHand: nextPlayerHand,
       newOpponentHand: nextOpponentHand,
-      feedbackMessage: `SCAMBIO: hai dato il ${given.rank} di ${given.suit.toUpperCase()} e pescato il ${taken.rank} di ${taken.suit.toUpperCase()}!`,
+      feedbackMessage: `Hai dato ${getCardName(given)}, hai preso ${getCardName(taken)}.`,
     };
   },
 
@@ -300,7 +301,7 @@ const UNO_EFFECT_HANDLERS: Record<
       newBossDebuffActive: ctx.bossDebuffActive,
       newActiveUnoMultiplier: ctx.activeUnoMultiplier,
       newIsReverseActive: ctx.isReverseActive,
-      feedbackMessage: 'Carta potenziata con finitura FOIL (+60 Chips)!',
+      feedbackMessage: 'Fatta: ora è Foil.',
       cardUpgradedInRunDeck: { id: targetId, updates: { edition: 'foil' } },
     };
   },
@@ -324,7 +325,7 @@ const UNO_EFFECT_HANDLERS: Record<
       newBossDebuffActive: ctx.bossDebuffActive,
       newActiveUnoMultiplier: ctx.activeUnoMultiplier,
       newIsReverseActive: ctx.isReverseActive,
-      feedbackMessage: 'Carta potenziata con finitura OLOGRAFICA (+12 Mult)!',
+      feedbackMessage: 'Fatta: ora è Olografica.',
       cardUpgradedInRunDeck: { id: targetId, updates: { edition: 'holo' } },
     };
   },
@@ -348,7 +349,7 @@ const UNO_EFFECT_HANDLERS: Record<
       newBossDebuffActive: ctx.bossDebuffActive,
       newActiveUnoMultiplier: ctx.activeUnoMultiplier,
       newIsReverseActive: ctx.isReverseActive,
-      feedbackMessage: 'Carta potenziata con POLICROMIA (x1.6 Mult moltiplicativo)!',
+      feedbackMessage: 'Fatta: ora è Policroma.',
       cardUpgradedInRunDeck: { id: targetId, updates: { edition: 'polychrome' } },
     };
   },
@@ -372,7 +373,7 @@ const UNO_EFFECT_HANDLERS: Record<
       newBossDebuffActive: ctx.bossDebuffActive,
       newActiveUnoMultiplier: ctx.activeUnoMultiplier,
       newIsReverseActive: ctx.isReverseActive,
-      feedbackMessage: 'Carta dorata creata! +$1 quando la giochi, +$2 se la catturi.',
+      feedbackMessage: 'Fatta: ora è Dorata.',
       cardUpgradedInRunDeck: { id: targetId, updates: { edition: 'gold' } },
     };
   },
@@ -391,7 +392,7 @@ const UNO_EFFECT_HANDLERS: Record<
       newBossDebuffActive: ctx.bossDebuffActive,
       newActiveUnoMultiplier: 3.0,
       newIsReverseActive: ctx.isReverseActive,
-      feedbackMessage: 'HAI GRIDATO "UNO!": x3.0 Moltiplicatore sulla prossima presa vinta!',
+      feedbackMessage: 'Sola! Se vinci questa presa, x3 Mult.',
     };
   },
 
@@ -429,7 +430,7 @@ const UNO_EFFECT_HANDLERS: Record<
       return {
         ...unchanged,
         newPlayerHand: ctx.playerHand,
-        feedbackMessage: 'Scegli una carta da trasformare in Briscola.',
+        feedbackMessage: 'Scegli la carta che diventa Briscola.',
       };
     }
 
@@ -440,7 +441,7 @@ const UNO_EFFECT_HANDLERS: Record<
     return {
       ...unchanged,
       newPlayerHand: nextHand,
-      feedbackMessage: `Il ${target.rank} di ${target.suit.toUpperCase()} è ora BRISCOLA per tutto il round!`,
+      feedbackMessage: `${getCardName(target)} è Briscola fino a fine manche.`,
     };
   },
 
@@ -459,7 +460,7 @@ const UNO_EFFECT_HANDLERS: Record<
       newBossDebuffActive: ctx.bossDebuffActive,
       newActiveUnoMultiplier: ctx.activeUnoMultiplier,
       newIsReverseActive: ctx.isReverseActive,
-      feedbackMessage: `Fondi raddoppiati! +$${gain} aggiunti al portafoglio!`,
+      feedbackMessage: `Raddoppio: +$${gain}.`,
     };
   },
 
@@ -485,21 +486,21 @@ const UNO_EFFECT_HANDLERS: Record<
       newActiveUnoMultiplier: ctx.activeUnoMultiplier,
       newIsReverseActive: ctx.isReverseActive,
       bossShieldTricks: 3,
-      feedbackMessage: 'SCUDO ATTIVATO: il Boss tace per 3 prese, e +80 Chips!',
+      feedbackMessage: 'Scudo: la regola tace per 3 prese. +80 Chips.',
     };
   },
 
   // Jolly Misterioso (Crea Personaggio): Generate 1 random Joker
   uno_wild_joker: (ctx) => {
     let nextJokers = [...ctx.activeJokers];
-    let msg = 'Slot Jolly pieni, nessun Jolly aggiunto.';
+    let msg = 'Tavolo pieno: nessun posto per un altro Jolly.';
     if (nextJokers.length < ctx.maxJokers) {
       const existingIds = new Set(nextJokers.map((j) => j.id));
       // A $4 card must not roll a $14 legendary: those stay a shop purchase.
       const pool = ALL_JOKERS.filter((j) => !existingIds.has(j.id) && j.rarity !== 'legendary');
       const chosen = pickRun(pool) || ALL_JOKERS[0];
       nextJokers.push(instantiateJoker(chosen));
-      msg = `Nuovo Jolly creato: ${chosen.name}!`;
+      msg = `Si siede con te: ${chosen.name}.`;
     }
     return {
       newDrawPile: ctx.drawPile,
@@ -532,7 +533,7 @@ function fallbackResult(ctx: UnoActionContext): UnoActionResult {
     newBossDebuffActive: ctx.bossDebuffActive,
     newActiveUnoMultiplier: ctx.activeUnoMultiplier,
     newIsReverseActive: ctx.isReverseActive,
-    feedbackMessage: 'Azione non applicabile: la Carta Sola è rimasta nello slot.',
+    feedbackMessage: 'Adesso non serve: la Carta Sola resta in tasca.',
     consumed: false,
   };
 }

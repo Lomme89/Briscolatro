@@ -17,6 +17,8 @@ export interface OpponentIntro {
   boss: BossBlind | null;
   /** Lines this opponent throws at you between tricks. */
   banter: string[];
+  gloats: string[];
+  grumbles: string[];
 }
 
 interface Regular {
@@ -41,7 +43,22 @@ interface Regular {
    */
   intro: string;
   banter: string[];
+  /** Cosa dice quando si prende una bella presa, e quando la perde. */
+  gloats: string[];
+  grumbles: string[];
 }
+
+/** Le reazioni dei Boss: [quando prende, quando perde]. */
+const BOSS_REACTIONS: Record<string, [string[], string[]]> = {
+  boss_ante_1: [["Questa la metto sul conto.", "Altro caffè?"], ["Giro offerto. Uno solo.", "La macchina fa rumore, mi distrae."]],
+  boss_ante_2: [["La piazza ha visto.", "Succede, ragazzo. A te spesso."], ["Ti è andata bene. Capita.", "Non raccontarlo in giro."]],
+  boss_ante_3: [["L’avevo vista arrivare. L’ho messa io.", "Taglia pure, non cambia."], ["Hai spostato le carte? Quello è il mio lavoro.", "Ora rimescolo."]],
+  boss_ante_4: [["Era nella manica. Per modo di dire.", "Visto niente? Bravo."], ["Chi ti ha insegnato quel trucco?", "Fammi vedere le mani."]],
+  boss_ante_5: [["Un taglio netto.", "Senza rancore."], ["Solo un graffio.", "Hai polso, lo ammetto."]],
+  boss_ante_6: [["Pedaggio.", "Il bosco ringrazia."], ["Mi hai scorticato.", "Ricresce."]],
+  boss_ante_7: [["La trattengo a garanzia.", "Tasso agevolato, per me."], ["Rivaluterò la pratica.", "Questo le costerà caro. Dopo."]],
+  boss_ante_8: [["Inchinati, si fa prima.", "Come da protocollo."], ["Impertinente.", "Segnatevi questo nome."]],
+};
 
 /**
  * Every venue has its regular, and you play that person twice before the boss
@@ -59,85 +76,98 @@ const REGULARS: Regular[] = [
     name: 'Gennaro',
     epithet: "L'Habitué",
     aiProfileId: 'gennaro_habitue',
-    intro: 'Ancora tu? Siediti, offro io il primo giro... e ti spenno.',
+    intro: "Ancora tu? Siediti, il primo giro lo offro io. Il secondo lo paghi.",
     banter: [
-      'Questo mazzo lo conosco meglio di mia moglie.',
-      'Gioca, gioca. Tanto la Briscola ce l’ho io.',
-      'Al bancone dicono che sei bravo. Vediamo.',
-      'E ricordati: chi nun dice SOLA, pesca.',
+      "Questo mazzo lo conosco meglio di mia moglie.",
+      "La Briscola ce l’ho io. O forse no.",
+      "Al bancone dicono che sei bravo. Al bancone bevono.",
     ],
+    gloats: ["Grazie, gentilissimo.", "E due. O erano tre?", "Offre il perdente!"],
+    grumbles: ["Eh, il gomito. M’hai urtato il gomito.", "Questa non valeva.", "Fortuna. Si chiama fortuna."],
   },
   {
     characterId: 'assunta',
     name: 'Nonna Assunta',
     epithet: 'La Bocciofila',
     aiProfileId: 'assunta',
-    intro: 'Qui i vecchietti giocano da cinquant’anni. Io da sessanta.',
+    intro: "Qui i vecchietti giocano da cinquant’anni. Io da sessanta.",
     banter: [
-      'Piano con quella carta, che me la ricordo.',
-      'Ho cresciuto sei figli: mi vuoi bluffare tu?',
-      'Vinco e poi ti offro il caffè. Così impari.',
+      "Piano con quella carta, che me la ricordo.",
+      "Ho cresciuto sei figli. Bluffa pure.",
+      "Mangia qualcosa, sei pallido come un Due.",
     ],
+    gloats: ["Vieni dalla nonna, bella.", "Te l’avevo detto. Te lo dico sempre.", "Questa la metto via per i nipoti."],
+    grumbles: ["Bravo. Tuo nonno era meglio.", "L’ho fatto apposta, per educazione.", "Aspetta che trovo gli occhiali."],
   },
   {
     characterId: 'mimi',
     name: 'Mimì Fiordaliso',
     epithet: 'La Soubrette',
     aiProfileId: 'mimi',
-    intro: 'Il palco è mio, tesoro. Il tavolo pure, se non ti dispiace.',
+    intro: "Il palco è mio, tesoro. Il tavolo pure.",
     banter: [
-      'Sorridi, che ci guardano dalla galleria.',
-      'Le luci sono mie e anche l’ultima presa.',
-      'Applausi dopo, prima le carte.',
+      "Sorridi, che dalla galleria ci guardano.",
+      "Ho recitato con gente peggiore. Poca.",
+      "Prima le carte, poi gli autografi.",
     ],
+    gloats: ["Grazie, grazie. Troppo buoni.", "E il pubblico si alza in piedi!", "Questa era la mia scena."],
+    grumbles: ["Fischi? A me?", "Colpa delle luci.", "Rifacciamola, non ero in parte."],
   },
   {
     characterId: 'o_muto',
     name: "'O Muto",
     epithet: 'Quello che non parla',
     aiProfileId: 'o_muto',
-    intro: 'Meno chiacchiere. Carte.',
+    intro: "Carte.",
     banter: [
-      '...',
-      'Mh.',
-      'Gioca.',
+      "...",
+      "Mh.",
+      "Gioca.",
     ],
+    gloats: ["Mh.", "Mia.", "..."],
+    grumbles: ["...", "Tsk.", "Mh?"],
   },
   {
     characterId: 'salvatore',
     name: 'Cadetto Salvatore',
     epithet: 'La Lama Giovane',
     aiProfileId: 'salvatore',
-    intro: 'Ho imparato a giocare tra queste lame. Tu no.',
+    intro: "Ho imparato a giocare fra queste lame. Tu no, si vede.",
     banter: [
-      'In guardia: sto per calare il Tre.',
-      'Il maestro dice che sono impaziente. Ha ragione.',
-      'Tocco. Anzi, presa.',
+      "In guardia!",
+      "Il maestro dice che sono impaziente. Allora, giochi?",
+      "Una stoccata e via.",
     ],
+    gloats: ["Toccato!", "Parata e risposta.", "Troppo lento."],
+    grumbles: ["Ero scoperto sul fianco.", "Non dirlo al maestro.", "Rivincita. Subito."],
   },
   {
     characterId: 'rocco',
     name: 'Rocco Spaccalegna',
     epithet: 'Il Boscaiolo',
     aiProfileId: 'rocco',
-    intro: 'Il tavolo è di quercia: regge tutto, anche le tue sconfitte.',
+    intro: "Il tavolo è di quercia: regge tutto, anche le tue sconfitte.",
     banter: [
-      'Questa la spacco in due come un ceppo.',
-      'Ho le mani grosse, non la testa dura.',
-      'Un altro giro e poi torno nel bosco.',
+      "Questa la spacco come un ceppo.",
+      "Ho le mani grosse, mica la testa dura.",
+      "Un giro e torno nel bosco.",
     ],
+    gloats: ["Legna in cascina.", "Cade l’albero!", "Sentito il colpo?"],
+    grumbles: ["Nodo duro, questo.", "S’è spuntata l’ascia.", "Bah. Era legno marcio."],
   },
   {
     characterId: 'esposito',
     name: 'Ragionier Esposito',
     epithet: 'Il Contabile',
     aiProfileId: 'esposito',
-    intro: 'Qui dentro impegnano pure la fede nuziale. Occhio al portafogli.',
+    intro: "Qui impegnano pure la fede nuziale. Occhio al portafogli.",
     banter: [
-      'Segno tutto, anche quello che perdi.',
-      'Trentatré punti a me. Controlla pure.',
-      'Gli interessi maturano a ogni presa.',
+      "Segno tutto. Anche quello che perdi.",
+      "Le serve la ricevuta?",
+      "Gli interessi corrono anche mentre pensa.",
     ],
+    gloats: ["A bilancio.", "Entrata straordinaria.", "Firmi qui."],
+    grumbles: ["La metto fra le perdite.", "I conti non tornano. Ricontrollo.", "Questo non era a preventivo."],
   },
   {
     characterId: 'gennaro',
@@ -145,12 +175,14 @@ const REGULARS: Regular[] = [
     name: 'Gennaro',
     epithet: 'Il Rivale di Sempre',
     aiProfileId: 'gennaro_rivale',
-    intro: 'Siamo arrivati fin qui insieme. Ma solo uno entra dal Sovrano.',
+    intro: "Siamo arrivati fin qui insieme. Dal Sovrano però ci va uno solo.",
     banter: [
-      'Dall’osteria al Gran Casinò. Chi l’avrebbe detto.',
-      'Ti ho visto imparare. Non basta.',
-      'Se passi, salutamelo tu il Sovrano.',
+      "Dall’osteria al Casinò. Mia madre non ci crederebbe.",
+      "Ti ho visto imparare. Peccato, ti stavo simpatico.",
+      "Se passi tu, salutamelo.",
     ],
+    gloats: ["Il primo giro era gratis. Questo no.", "Ti conosco, giochi sempre quella.", "Come ai vecchi tempi."],
+    grumbles: ["Sei migliorato. Mi dà fastidio.", "Questa te l’ho insegnata io.", "Il gomito, di nuovo."],
   },
 ];
 
@@ -239,6 +271,8 @@ export function getOpponentIntro(
       // make it impossible to tell which of the two is beating you.
       aiProfileId: 'neutral',
       banter: voice.banter,
+      gloats: BOSS_REACTIONS[boss.id]?.[0] ?? [],
+      grumbles: BOSS_REACTIONS[boss.id]?.[1] ?? [],
     };
   }
 
@@ -259,5 +293,7 @@ export function getOpponentIntro(
     isBoss: false,
     boss: null,
     banter: voice.banter,
+    gloats: regular.gloats,
+    grumbles: regular.grumbles,
   };
 }

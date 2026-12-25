@@ -31,7 +31,7 @@ import {
   RoundStateSnapshot,
   isBossEncounter,
 } from './game/gameState';
-import { createCard, resolveTrick } from './game/briscola';
+import { createCard, resolveTrick, getSuitDisplayName } from './game/briscola';
 import { chooseOpponentFollow, chooseOpponentLead } from './game/ai';
 import { resolveSpecialForTrick, visiblePlayerCards } from './game/specialCards';
 import { BOSS_RULES } from './game/bossRules';
@@ -86,6 +86,7 @@ import { musicDissonanceFor, musicIntensityFor, sound } from './services/soundEn
 
 import { GameTable } from './components/GameTable';
 import { getOpponentIntro } from './data/opponents';
+import { getTableThemeForAnte } from './data/tableThemes';
 import { getAiProfile } from './game/aiProfiles';
 import {
   VICTORY_MODES,
@@ -239,7 +240,15 @@ function App() {
     deck: DeckDefinition;
     runDeck: PlayingCard[];
   } | null>(null);
-  const [opponentSpeech, setOpponentSpeech] = useState<string>('Che vinca il migliore al tavolo!');
+  const [opponentSpeech, setOpponentSpeech] = useState<string>('');
+  const [tableNote, setTableNote] = useState<{ id: number; text: string } | null>(null);
+  /** Un foglietto sul panno, che se ne va da solo. */
+  const noteOnTable = (text: string) => setTableNote({ id: Date.now(), text });
+  useEffect(() => {
+    if (!tableNote) return;
+    const timer = window.setTimeout(() => setTableNote(null), 2600);
+    return () => window.clearTimeout(timer);
+  }, [tableNote]);
 
   // --- Jokers, Consumables & Vouchers ---
   const [activeJokers, setActiveJokers] = useState<Joker[]>([]);
@@ -438,6 +447,13 @@ function App() {
       musicDissonanceFor(tier ? ENDLESS_TIERS.findIndex((entry) => entry.id === tier.id) : null)
     );
   }, [activeBoss, consecutiveWinStreak, ante]);
+
+  // Ogni locale ha la sua musica, la bottega la sua.
+  useEffect(() => {
+    if (phase === 'shop') sound.setMusicPlace('bottega');
+    else if (phase === 'blind_select' || phase === 'playing') sound.setMusicPlace(getTableThemeForAnte(ante).id);
+    else if (phase === 'title') sound.setMusicPlace('theme_rustic_bar');
+  }, [phase, ante]);
 
   const triggerScreenShake = (intensity: number = 0.4) => {
     if (
@@ -843,6 +859,14 @@ function App() {
       isReverseActiveRef.current
     );
 
+    // Chi hai davanti commenta le prese che pesano, e ogni tanto anche le altre.
+    const heavy = clash.rawPoints >= 10;
+    if (Math.random() < (heavy ? 0.75 : 0.16)) {
+      const { gloats, grumbles } = getOpponentIntro(ante, round, activeBossRef.current);
+      const lines = clash.playerWon ? grumbles : gloats;
+      if (lines.length > 0) setOpponentSpeech(lines[Math.floor(Math.random() * lines.length)]);
+    }
+
     if (clash.playerWon) {
       sound.playTrickWin();
 
@@ -886,12 +910,12 @@ function App() {
           const reward = createBlueSealReward(ALL_UNO_CARDS);
           return reward ? [...prev, reward] : prev;
         });
-        setOpponentSpeech('Sigillo Blu: una Carta Sola gratis!');
+        noteOnTable('Sigillo Blu: hai trovato una Carta Sola.');
       }
       // The Azzardo's dollars ride along in scoreResult.bonusDollars, which
       // handleTallyComplete pays out: charging again here would take it twice.
       if (scoreResult.special.unpaidDebt) {
-        setOpponentSpeech('Cassa vuota: la carta A Debito non paga il bonus.');
+        noteOnTable('Tasche vuote: la carta A Debito non paga.');
       }
 
       // Bank permanent joker growth for the rest of the run.
@@ -958,7 +982,7 @@ function App() {
         sound.playCardShatter();
       }
       if (special.reasons.length > 0) {
-        setOpponentSpeech(special.reasons.join(' · '));
+        noteOnTable(special.reasons.join(' · '));
       }
 
       setTallyData({
@@ -1067,7 +1091,7 @@ function App() {
       nextBriscolaSuit = BOSS_RULES.getRotatedBriscolaSuit(nextBriscolaSuit);
       briscolaSuitRef.current = nextBriscolaSuit;
       setBriscolaSuit(nextBriscolaSuit);
-      setOpponentSpeech(`Il mazzo è stato rimescolato: Briscola ${nextBriscolaSuit.toUpperCase()}!`);
+      noteOnTable(`Si rimescola: ora comanda ${getSuitDisplayName(nextBriscolaSuit)}.`);
       sound.playBoosterRip();
     }
 
@@ -1086,7 +1110,7 @@ function App() {
       if (bossShieldTricksRef.current === 0) {
         bossDebuffNeutralizedRef.current = false;
         setBossDebuffNeutralized(false);
-        if (activeBossRef.current) setOpponentSpeech('Lo Scudo si è consumato: il Boss torna in gioco.');
+        if (activeBossRef.current) noteOnTable('Scudo finito: la regola torna in vigore.');
       }
     }
 
@@ -1345,7 +1369,7 @@ function App() {
       );
       if (!bossCheck.allowed) {
         sound.playTrickLose();
-        setOpponentSpeech(bossCheck.reason || 'Mossa non consentita!');
+        noteOnTable(bossCheck.reason || 'Questa adesso non si può giocare.');
         return;
       }
     }
@@ -1386,7 +1410,7 @@ function App() {
       drawPileCount: drawPileRef.current.length,
       playerCardAlreadyPlayed: playerTrickCard !== null,
     })) {
-      setOpponentSpeech('Lo Scarto non è disponibile in questo momento.');
+      noteOnTable('Adesso non puoi scartare.');
       return;
     }
 
@@ -1417,7 +1441,7 @@ function App() {
       (trickPhase === 'idle' || trickPhase === 'waiting_player_follow') && isPlayerTurn;
     if (!canUseNow) {
       sound.playTrickLose();
-      setOpponentSpeech('Aspetta il tuo turno per giocare una Carta Sola!');
+      noteOnTable('Le Carte Sola si giocano quando tocca a te.');
       return;
     }
     // One cast at a time: the board is already changing under the last one.
@@ -1482,7 +1506,7 @@ function App() {
     setActiveJokers(res.newActiveJokers);
     setScoreLedger((ledger) => ({ ...ledger, currentRoundScore: res.newRoundScore }));
     activeUnoMultiplierRef.current = res.newActiveUnoMultiplier;
-    setOpponentSpeech(res.feedbackMessage);
+    noteOnTable(res.feedbackMessage);
 
     // Scudo Protettivo: the boss rule goes quiet for a set number of tricks.
     if (activeBossRef.current && res.bossShieldTricks && res.bossShieldTricks > 0) {
@@ -1921,7 +1945,7 @@ function App() {
     setTrickLeadIsPlayer(encounter.isPlayerTurn);
     dispatchTrickFlow({ type: 'RESET' });
     setOpponentSpeech(
-      restored.boss ? restored.boss.bossQuote : 'Riprendiamo da dove avevamo lasciato.'
+      restored.boss ? restored.boss.bossQuote : 'Dove eravamo rimasti?'
     );
     setPhase('playing');
 
@@ -2173,6 +2197,7 @@ function App() {
                 silencedJokerIndex: disabledJokerIndex,
                 victoryMode,
                 opponentSpeech,
+                tableNote,
               },
             }}
             actions={{

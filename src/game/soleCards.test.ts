@@ -196,7 +196,7 @@ describe('Scudo Protettivo: una finestra, non un interruttore', () => {
     expect(after.bossShieldTricks).toBe(3);
     expect(after.newBossDebuffActive).toBe(false);
     expect(sola('uno_block_boss').description).toMatch(/3 prese/);
-    expect(sola('uno_block_boss').description).toMatch(/torna attivo/i);
+    expect(sola('uno_block_boss').description).toMatch(/poi torna/i);
   });
 
   it('nessun altra Carta Sola alza lo scudo', () => {

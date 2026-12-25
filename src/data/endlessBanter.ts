@@ -13,7 +13,7 @@ export const ENDLESS_BANTER: Record<EndlessTierId, string[]> = {
   // The bar is closed. Everyone is still here. Nobody says why.
   asceso: [
     'Che ore sono? No, lascia stare. Non voglio saperlo.',
-    'Ho gia’ giocato questa mano. Ieri. Con te.',
+    'Ho già giocato questa mano. Ieri. Con te.',
     'Il caffè è ancora caldo. È da un pezzo che è ancora caldo.',
     'Fuori non c’è nessuno. Fuori non c’è niente. Gioca.',
     'La serranda è mezza giù da tre ore e non scende di un dito.',

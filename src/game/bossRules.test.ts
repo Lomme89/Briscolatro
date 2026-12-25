@@ -110,7 +110,7 @@ describe('Ante 7 - il Cambiavalute', () => {
     }
     // The escape hatch has to be in the text the player reads before sitting
     // down, or it reads as a bug the one time it happens.
-    expect(cambiavalute.debuffDescription).toMatch(/solo Denari/i);
+    expect(cambiavalute.debuffDescription).toMatch(/se in mano hai altro/i);
   });
 
   it('there is always a legal opening, whatever the hand', () => {

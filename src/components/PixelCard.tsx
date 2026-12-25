@@ -4,6 +4,7 @@ import { CardStyle, PlayingCard } from '../types/game';
 import { getSuitDisplayName, RANK_INFO } from '../game/briscola';
 import { PixelSuitIcon } from './PixelSuitIcon';
 import { NeapolitanCardIllustration } from './NeapolitanCardIllustration';
+import cardBackUrl from '../assets/cards/dorso.png';
 import { CARD_PAPER, getCardArtUrl, NeapolitanCardArt } from './NeapolitanCardArt';
 import { getCardStyleDefinition } from '../data/cardStyles';
 import { PICKER_CARD_BOX } from './cardSizing';
@@ -21,6 +22,8 @@ const ENHANCEMENT_BADGES: Record<
   steel: { label: `X${V.steelXMult}`, title: `Acciaio: x${V.steelXMult} Mult mentre resta in mano`, className: 'bg-slate-400 text-slate-900 border-slate-200' },
   stone: { label: 'PIETRA', title: `Pietra: +${V.stoneChips} Chips, nessun seme`, className: 'bg-stone-500 text-white border-stone-300' },
 };
+
+const INDEX_LABEL: Partial<Record<number, string>> = { 1: 'A', 8: 'F', 9: 'C', 10: 'R' };
 
 interface PixelCardProps {
   card: PlayingCard | null | undefined;
@@ -150,6 +153,9 @@ export const PixelCard: React.FC<PixelCardProps> = ({
         transition={{ type: 'spring', damping: 20, stiffness: 300, delay: dealDelay }}
         className={`${sizeClasses} ${styleDef.cardBackBg} rounded-lg pixel-box flex flex-col items-center justify-center relative overflow-hidden select-none cursor-not-allowed shadow-md ${className}`}
       >
+        {activeStyleId === 'classic' ? (
+          <img src={cardBackUrl} alt="" draggable={false} className="pixelated absolute inset-0 w-full h-full" />
+        ) : (
         <div className={`absolute inset-0.5 sm:inset-1 border border-dashed rounded flex flex-col items-center justify-center ${styleDef.cardBackInner} p-0.5 text-center`}>
           <div className="grid grid-cols-2 gap-0.5 opacity-80 leading-none mb-0.5">
             {styleDef.cardBackIcons.map((ic, idx) => (
@@ -164,12 +170,13 @@ export const PixelCard: React.FC<PixelCardProps> = ({
             {activeStyleId === 'neo_noir' ? 'NOIR' : activeStyleId === 'neon_cyber' ? 'CYBER' : '★'}
           </span>
         </div>
+        )}
       </motion.div>
     );
   }
 
   const cornerSuitSize =
-    size === 'lg' ? 15 : size === 'md' ? 12 : size === 'sm' || size === 'pick' ? 10 : 8;
+    size === 'lg' ? 20 : size === 'md' ? 17 : size === 'sm' || size === 'pick' ? 14 : 11;
 
   const artPadding = {
     xs: 'p-[4px]',
@@ -185,7 +192,7 @@ export const PixelCard: React.FC<PixelCardProps> = ({
       initial={animateDeal ? { scale: 0.4, y: 70, opacity: 0, rotate: -8 } : false}
       animate={{
         scale: selected ? 1.08 : isHovered ? 1.04 : 1,
-        y: selected ? -18 : 0,
+        y: selected ? -10 : 0,
         rotateX: tilt.x,
         rotateY: tilt.y,
         opacity: 1,
@@ -215,8 +222,8 @@ export const PixelCard: React.FC<PixelCardProps> = ({
         relative select-none cursor-pointer rounded-lg pixel-box
         ${styleDef.cardBgClass} border-2
         ${selected ? styleDef.cardSelectedRing : styleDef.cardBorderClass}
-        ${isBriscola ? 'ring-2 ring-orange-500/90 shadow-md shadow-orange-500/40' : ''}
-        ${disabled ? 'opacity-50 cursor-not-allowed grayscale' : 'hover:shadow-xl active:scale-98'}
+        ${isBriscola ? 'card-trump' : ''}
+        ${disabled ? 'brightness-[.72] saturate-[.8] cursor-not-allowed' : 'hover:shadow-xl active:scale-98'}
         ${getEditionClass()}
         ${className}
       `}
@@ -250,37 +257,18 @@ export const PixelCard: React.FC<PixelCardProps> = ({
       )}
 
       {/* Briscola Badge Header */}
-      {isBriscola && showBriscolaBadge && (
+      {isBriscola && showBriscolaBadge && (size === 'md' || size === 'lg') && (
         // No stars: with a large system font the ribbon grew wider than the card
         // and collided with the neighbouring one.
-        <div className={`absolute -top-2.5 left-1/2 -translate-x-1/2 font-pixel text-[10px] sm:text-[11px] px-1 py-0.5 rounded shadow pixel-box z-20 whitespace-nowrap max-w-full ${styleDef.briscolaBadgeClass}`}>
+        <div className={`absolute -top-2.5 right-1 font-pixel text-[10px] sm:text-[11px] px-1 py-0.5 rounded shadow pixel-box z-20 whitespace-nowrap max-w-full card-trump-tag`}>
           BRISCOLA
         </div>
       )}
 
       {/* Seal pin */}
       {card.seal !== 'none' && (
-        <div className="absolute -top-1.5 -right-1.5 z-20">
-          {card.seal === 'red' && (
-            <span className="w-4 h-4 rounded-full bg-red-600 text-white flex items-center justify-center text-[12px] font-pixel shadow border border-red-300">
-              🔴
-            </span>
-          )}
-          {card.seal === 'gold' && (
-            <span className="w-4 h-4 rounded-full bg-amber-400 text-slate-900 flex items-center justify-center text-[12px] font-pixel shadow border border-amber-200 font-bold">
-              $
-            </span>
-          )}
-          {card.seal === 'blue' && (
-            <span className="w-4 h-4 rounded-full bg-blue-600 text-white flex items-center justify-center text-[12px] font-pixel shadow border border-blue-300">
-              🎴
-            </span>
-          )}
-          {card.seal === 'purple' && (
-            <span className="w-4 h-4 rounded-full bg-purple-600 text-white flex items-center justify-center text-[12px] font-pixel shadow border border-purple-300">
-              🔄
-            </span>
-          )}
+        <div className="card-seal" data-seal={card.seal}>
+          {card.seal === 'gold' && '$'}
         </div>
       )}
 
@@ -310,23 +298,15 @@ export const PixelCard: React.FC<PixelCardProps> = ({
       {/* Card Content Container. Over the finished art only the things the art
           cannot know are drawn: the rank chip you scan a hand by, and the point
           value the game runs on. */}
-      <div className="relative z-10 w-full h-full p-1 sm:p-1.5 flex flex-col justify-between">
+      <div className="relative z-10 w-full h-full p-[3px] sm:p-1 flex flex-col justify-between">
         {usesFullArt ? (
           <div className="flex items-start justify-start pointer-events-none">
             {chipsVisible && (
-              // The index of a real card: rank, and the suit under it, printed
-              // straight on the paper. No pill, no frame - a box around it read
-              // as a sticker someone put on the card.
-              <div className="flex flex-col items-start leading-none">
-                <span
-                  className={`font-pixel font-bold text-[14px] sm:text-[14px] md:text-sm ${styleDef.rankTextColor} tracking-tighter`}
-                  style={{ textShadow: '0 1px 2px rgba(245,244,232,0.95)' }}
-                >
-                  {info.shortName}
-                </span>
-                <div className="mt-0.5">
-                  <PixelSuitIcon suit={card.suit} style={activeStyleId} size={cornerSuitSize} />
-                </div>
+              // The index of a real card, on the bare paper: the tab is the colour
+              // of the card, so the figure stops short of it instead of under it.
+              <div className="card-index" data-size={size} style={{ backgroundColor: CARD_PAPER }}>
+                <span>{INDEX_LABEL[card.rank] ?? card.rank}</span>
+                <PixelSuitIcon suit={card.suit} style={activeStyleId} size={cornerSuitSize} />
               </div>
             )}
           </div>
@@ -356,12 +336,7 @@ export const PixelCard: React.FC<PixelCardProps> = ({
           {showPoints && chipsVisible && info.points > 0 && size !== 'xs' && size !== 'sm' ? (
             <div className="flex items-center">
               {usesFullArt ? (
-                <span
-                  className="font-pixel text-[12px] sm:text-[13px] md:text-[14px]"
-                  style={{ color: '#7c2d12', textShadow: '0 1px 2px rgba(245,244,232,0.95)' }}
-                >
-                  {info.points} PT
-                </span>
+                <span className="card-points" style={{ backgroundColor: CARD_PAPER }}>{info.points} pt</span>
               ) : (
                 <span className={`font-pixel text-[12px] sm:text-[13px] md:text-[14px] px-1 py-0.5 rounded shadow-xs ${styleDef.pointsBadgeClass}`}>
                   {info.points} PT

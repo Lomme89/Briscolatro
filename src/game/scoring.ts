@@ -177,10 +177,10 @@ export function calculateTrickScore(
 
   // --- The captured card ---------------------------------------------------
   if (clashResult.playerWon) {
-    if (opponentCard.edition === 'foil') addChips(V.foilCapturedChips, 'Foil catturato');
-    if (opponentCard.edition === 'holo') addMult(V.holoCapturedMult, 'Holo catturato');
-    if (opponentCard.edition === 'polychrome') mulXMult(V.polychromeCapturedXMult, 'Policromo catturato');
-    if (opponentCard.edition === 'gold') addDollars(V.goldCapturedDollars, 'Oro catturato');
+    if (opponentCard.edition === 'foil') addChips(V.foilCapturedChips, 'Foil catturata');
+    if (opponentCard.edition === 'holo') addMult(V.holoCapturedMult, 'Olografica catturata');
+    if (opponentCard.edition === 'polychrome') mulXMult(V.polychromeCapturedXMult, 'Policroma catturata');
+    if (opponentCard.edition === 'gold') addDollars(V.goldCapturedDollars, 'Dorata catturata');
 
     // Seals pay out on capture, on either card in the trick.
     for (const card of [playerCard, opponentCard]) {
@@ -233,7 +233,7 @@ export function calculateTrickScore(
   const finalScore = Math.round(totalChips * totalMult);
 
   const baseMultReasons: string[] = [];
-  if (carichiCaptured > 0) baseMultReasons.push(`${carichiCaptured} Carico${carichiCaptured > 1 ? 'i' : ''} +${carichiCaptured}`);
+  if (carichiCaptured > 0) baseMultReasons.push(`${carichiCaptured > 1 ? 'Due carichi' : 'Carico'} +${carichiCaptured}`);
   if (figureCaptured > 0) baseMultReasons.push('Figura +1');
   if (clashResult.playerWon && clashResult.playerIsBriscola) baseMultReasons.push('Briscola +1');
   baseMultReasons.push(...special.reasons);

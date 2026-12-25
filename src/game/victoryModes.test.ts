@@ -268,14 +268,14 @@ function briscolaBonusOf(outcome: { briscolaBonus: number }): number {
 
 describe('i messaggi dicono cosa e successo', () => {
   it('Sbaraglio distingue la strada con cui hai vinto', () => {
-    expect(victoryHeadline(check('sbaraglio', 10000, 20), 20)).toMatch(/Target/);
+    expect(victoryHeadline(check('sbaraglio', 10000, 20), 20)).toMatch(/Chips/);
     expect(victoryHeadline(check('sbaraglio', 0, 61), 61)).toMatch(/Briscola/);
-    expect(victoryHeadline(check('sbaraglio', 10000, 61), 61)).toMatch(/COMPLETA/);
+    expect(victoryHeadline(check('sbaraglio', 10000, 61), 61)).toMatch(/Chips e 61 punti/);
   });
 
   it('Doppia Sfida dice quale meta e mancata', () => {
-    expect(victoryHeadline(check('double_challenge', 10000, 54), 54)).toMatch(/perso la Briscola/);
-    expect(victoryHeadline(check('double_challenge', 9000, 68), 68)).toMatch(/non hai raggiunto il target/);
+    expect(victoryHeadline(check('double_challenge', 10000, 54), 54)).toMatch(/I 61 punti no/);
+    expect(victoryHeadline(check('double_challenge', 9000, 68), 68)).toMatch(/Le Chips no/);
   });
 
   it('Briscola conta i punti', () => {

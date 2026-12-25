@@ -1,5 +1,8 @@
 import React from 'react';
 import { motion } from 'motion/react';
+import { ALL_BOSS_BLINDS } from '../data/bosses';
+import { getOpponentIntro } from '../data/opponents';
+import { PixelAvatar } from './PixelAvatar';
 import { isBossEncounter } from '../game/gameState';
 import { getEndlessTier } from '../game/endless';
 import {
@@ -63,6 +66,9 @@ export const RoundSummaryModal: React.FC<RoundSummaryModalProps> = ({
     .filter(Boolean)
     .join(' · ');
 
+  const boss = ALL_BOSS_BLINDS.find((entry) => data.bossName?.startsWith(entry.name)) ?? null;
+  const opponent = getOpponentIntro(data.ante, data.round, boss);
+
   return (
     <div className="mobile-dialog fixed inset-0 z-50 bg-[rgba(9,6,3,0.86)] flex items-center justify-center p-3 sm:p-4 overflow-y-auto overflow-x-hidden select-none">
       <motion.div
@@ -77,7 +83,8 @@ export const RoundSummaryModal: React.FC<RoundSummaryModalProps> = ({
           {/* Il timbro arriva dopo il conto, e arriva storto. In riga e non
               sovrapposto: un timbro sopra una cifra e' un timbro che nasconde
               il numero che il giocatore e' venuto a leggere. */}
-          <div className="flex justify-end mt-3 mb-1 pr-1">
+          <div className="receipt-face">
+            <PixelAvatar characterId={opponent.characterId} emotion={data.won ? (isBoss ? 'shocked' : 'angry') : 'happy'} size={108} />
             <RubberStamp
               text={data.won ? 'Saldato' : 'Insoluto'}
               tone={data.won ? 'green' : 'red'}
@@ -105,7 +112,7 @@ export const RoundSummaryModal: React.FC<RoundSummaryModalProps> = ({
               value={`${data.playerTrickPoints}`}
             />
             <ReceiptLine
-              label="Punti briscola suoi"
+              label="Punti briscola loro"
               note={`${data.opponentTricksWon} prese`}
               value={`${data.opponentTrickPoints}`}
               tone="dim"

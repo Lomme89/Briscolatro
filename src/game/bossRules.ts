@@ -61,7 +61,7 @@ export const BOSS_RULES = {
       if (!hasOtherSuit) return { allowed: true };
       return {
         allowed: false,
-        reason: 'Il banco proibisce di aprire la presa con carte di Denari!',
+        reason: 'Qui non si apre di Denari.',
       };
     }
 
@@ -70,7 +70,7 @@ export const BOSS_RULES = {
       if (forced && card.suit !== forced) {
         return {
           allowed: false,
-          reason: `Pedaggio del Gigante: hai vinto di ${forced}, devi riaprire di ${forced}!`,
+          reason: `Pedaggio: hai vinto di ${forced}, riapri di ${forced}.`,
         };
       }
     }

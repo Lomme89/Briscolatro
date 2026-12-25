@@ -39,7 +39,7 @@ export const ENDLESS_TIERS: EndlessTier[] = [
   {
     id: 'asceso',
     name: 'ASCESO',
-    subtitle: 'Il bar ha chiuso, ma qualcuno tiene la serranda a meta\'.',
+    subtitle: 'Il bar ha chiuso, ma qualcuno tiene la serranda a metà.',
     fromAnte: 9,
     toAnte: 16,
     accentColor: '#38bdf8',
@@ -63,7 +63,7 @@ export const ENDLESS_TIERS: EndlessTier[] = [
   {
     id: 'trascendente',
     name: 'TRASCENDENTE',
-    subtitle: 'Il conto non lo porta piu\' nessuno.',
+    subtitle: 'Il conto non lo porta più nessuno.',
     fromAnte: 33,
     toAnte: 40,
     accentColor: '#f43f5e',

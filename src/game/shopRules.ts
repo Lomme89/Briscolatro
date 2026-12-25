@@ -8,7 +8,8 @@ function remainingBoosterChoices(selectCount: number, selectedCount: number): nu
 }
 
 export function boosterAbandonLabel(selectCount: number, selectedCount: number): string {
-  return `RINUNCIA ALLE ${remainingBoosterChoices(selectCount, selectedCount)} SCELTE`;
+  const left = remainingBoosterChoices(selectCount, selectedCount);
+  return left === 1 ? 'Lascia l’ultima carta' : `Lascia ${left} carte`;
 }
 
 export function trySpendMoney(

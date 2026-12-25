@@ -26,6 +26,7 @@ import {
 } from '../game/victoryModes';
 import { getRegularForAnte } from '../data/opponents';
 import { TableFeltPattern } from './TableFeltPattern';
+import { placeImage } from './places';
 import { ArrowUp, BookOpen, ChevronDown, Menu, RotateCcw, Settings } from 'lucide-react';
 
 interface GameTableModel {
@@ -78,6 +79,8 @@ interface GameTableModel {
     silencedJokerIndex: number | null;
     victoryMode: VictoryMode;
     opponentSpeech: string;
+    /** Cosa e' successo al tavolo: un foglietto, non la voce di chi hai davanti. */
+    tableNote: { id: number; text: string } | null;
   };
 }
 
@@ -142,7 +145,6 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
   const {
     hud: {
       ante,
-      round,
       targetScore,
       currentRoundScore,
       money,
@@ -175,6 +177,7 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
       silencedJokerIndex,
       victoryMode,
       opponentSpeech,
+      tableNote,
     },
   } = model;
   const {
@@ -233,7 +236,6 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
   const deckCardSize = wideTable ? 'md' : roomyTable ? 'sm' : 'xs';
   // Coperte e mute: stanno una misura sotto al mazzo, che invece si conta.
   const opponentCardSize = wideTable ? 'sm' : 'xs';
-  const avatarSize = wideTable ? 56 : 32;
   const [feltRef, feltHeight, feltWidth] = useMeasuredSize<HTMLDivElement>();
   const [topBandRef, topBandHeight] = useMeasuredSize<HTMLDivElement>();
   const landscapeTable = useMediaQuery('(min-width: 640px) and (max-height: 500px)');
@@ -241,6 +243,9 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
   const mediumScreen = useMediaQuery('(min-width: 768px)');
   const smallUp = useMediaQuery('(min-width: 640px)');
   const desktopNotes = smallUp && !landscapeTable;
+  // Il mezzobusto e' disegnato a 144: su desktop resta a misura piena.
+  const stageHeight = landscapeTable ? 62 : desktopNotes ? (shortScreen ? 128 : wideTable ? 172 : 150) : shortScreen ? 88 : 122;
+  const bustSize = landscapeTable ? 72 : desktopNotes ? (wideTable ? 168 : 144) : shortScreen ? 96 : 126;
   const cardHeight = (size: 'sm' | 'md' | 'lg') => {
     const step = wideScreen ? 3 : mediumScreen ? 2 : smallUp ? 1 : 0;
     if (size === 'sm') return [80, 104, 104, 104][step];
@@ -531,6 +536,12 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
     !reduceMotion && isPlayerCarico && (!opponentTrickCard || playerWonTrick)
   );
 
+  // Chi parla si sente: una voce a testa, senza parole.
+  const speakerId = currentBoss ? currentBoss.id : regular.characterId;
+  useEffect(() => {
+    if (opponentSpeech) sound.playVoice(speakerId, opponentSpeech);
+  }, [opponentSpeech, speakerId]);
+
   // The particles were silent: a Carico landing is the loudest thing that
   // happens in a hand of Briscola, so it gets a sound the first frame it shows.
   React.useEffect(() => {
@@ -541,6 +552,32 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
   const isOpponentCarico = opponentTrickCard && (opponentTrickCard.rank === 1 || opponentTrickCard.rank === 3);
   const showOpponentCaricoCaptured = Boolean(
     !reduceMotion && isOpponentCarico && playerTrickCard && playerWonTrick
+  );
+
+  /** La regola della casa: cosa dice, e cosa ti sta facendo in questo momento. */
+  const ruleNote = currentBoss && (
+    <div className="opponent-rule bar-paper">
+      <h3>
+        Regola della casa
+        {bossDebuffNeutralized && (
+          <span className="ink-green"> · sospesa per {bossShieldTricks} {bossShieldTricks === 1 ? 'presa' : 'prese'}</span>
+        )}
+      </h3>
+      <p className={bossDebuffNeutralized ? 'ink-dim line-through' : undefined}>{currentBoss.debuffDescription}</p>
+      {!bossDebuffNeutralized && forcedLeadSuit && isOpeningTrick && (
+        <p className="ink-red flex items-center gap-1.5">
+          <PixelSuitIcon suit={forcedLeadSuit} size={13} /> Ora apri di {getSuitDisplayName(forcedLeadSuit)}
+        </p>
+      )}
+      {!bossDebuffNeutralized && silencedJokerIndex !== null && activeJokers[silencedJokerIndex] && (
+        <p className="ink-red">
+          Zitto: {activeJokers[silencedJokerIndex].name}
+          {activeJokers.length > 1 && (
+            <span className="ink-dim">, poi {activeJokers[(silencedJokerIndex + 1) % activeJokers.length].name}</span>
+          )}
+        </p>
+      )}
+    </div>
   );
 
   return (
@@ -558,10 +595,10 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
           <div className="game-hud-heading">
             <span
               className="game-hud-ante font-condensed text-[17px] sm:text-[20px] leading-none uppercase tracking-[0.06em] shrink-0"
-              title={endlessTier ? `Ante ${ante} · ${endlessTier.name}` : `Ante ${ante}, round ${round}`}
+              title={endlessTier ? `Ante ${ante} · ${endlessTier.name}` : `Ante ${ante}`}
               style={{ color: endlessTier ? endlessTier.accentColor : 'var(--chalk-yellow)' }}
             >
-              Ante {ante} <span className="chalk-dim">· R{round}</span>
+              Ante {ante} <span className="chalk-dim">· {currentBoss ? 'Boss' : 'Tavolo'}</span>
               {endlessTier && <span className="hidden sm:inline ml-1.5 text-[14px] sm:text-[16px]">{endlessTier.name}</span>}
             </span>
 
@@ -640,10 +677,6 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
             )}
 
             <div className="game-hud-resources sm:order-3 flex items-center gap-2 sm:gap-4 sm:ml-auto shrink-0 sm:pb-0.5">
-              <span aria-label={`Briscola: ${getSuitDisplayName(briscolaSuit)}`} className="flex items-center gap-1 font-condensed chalk-yellow text-[20px] sm:text-[24px] leading-none">
-                <PixelSuitIcon suit={briscolaSuit} size={14} />
-                <span className="game-hud-suit-name uppercase text-[17px]">{briscolaSuit}</span>
-              </span>
               <span className="font-condensed chalk-yellow text-[20px] sm:text-[24px] leading-none tabular-nums">
                 ${money}
               </span>
@@ -729,21 +762,10 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="my-1 bg-red-950/95 border-2 border-red-400 px-2.5 py-1 rounded-xl pixel-box flex items-center justify-between shadow-xl z-20 shrink-0"
+            className="sola-armed bar-paper"
           >
-            <div className="flex items-center gap-1.5">
-              <span className="text-sm">🃏</span>
-              <span className="text-[12px] sm:text-[13px] font-pixel text-red-200">
-                <strong>{activeUnoToApply.name} ({activeUnoToApply.symbol}):</strong> Tocca una carta nella tua mano per applicare!
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setActiveUnoToApply(null)}
-              className="font-pixel text-[11px] sm:text-[12px] text-yellow-300 bg-red-900 hover:bg-red-800 px-1.5 py-0.5 rounded cursor-pointer ml-2"
-            >
-              Annulla ✕
-            </button>
+            <p><b>{activeUnoToApply.name}:</b> tocca la carta a cui applicarla.</p>
+            <button type="button" className="paper-btn" onClick={() => setActiveUnoToApply(null)}>Annulla</button>
           </motion.div>
         )}
       </AnimatePresence>
@@ -755,17 +777,17 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
         // `justify-between` lo spazio libero si accumulava in due buchi morti
         // in mezzo al panno; qui e' l'arena a tenerselo, che e' dove si guarda.
         ref={feltRef}
-        className={`game-felt my-0.5 flex-1 grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] bg-gradient-to-b ${tableTheme.feltGradient} border-2 sm:border-3 ${tableTheme.feltBorder} ${tableTheme.feltOuterRing} rounded-2xl pixel-box ${shortScreen ? 'p-1.5' : 'p-2 sm:p-3'} relative shadow-2xl min-h-0 transition-colors duration-500`}
+        className={`game-felt my-0.5 flex-1 grid grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] bg-gradient-to-b ${tableTheme.feltGradient} ${shortScreen ? 'p-1.5' : 'p-2 sm:p-3'} relative shadow-2xl min-h-0 transition-colors duration-500`}
       >
         {/* Only the decoration is clipped. The felt itself must grow with its
             content: clipping it cut the hand and the action buttons off the
             bottom on phones with a large system font. */}
-        <div className="absolute inset-0 overflow-hidden rounded-2xl pointer-events-none">
+        <div className="absolute inset-0 overflow-hidden rounded-[5px] pointer-events-none">
           <TableFeltPattern theme={tableTheme} />
           <div
             className="absolute inset-0"
             style={{
-              background: `radial-gradient(circle at 50% 45%, ${tableTheme.ambientGlow} 0%, rgba(0,0,0,0.6) 100%)`,
+              background: `radial-gradient(circle at 50% 45%, ${tableTheme.ambientGlow} 0%, rgba(0,0,0,0.34) 100%)`,
             }}
           />
         </div>
@@ -780,13 +802,22 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
           cashOutBonus={cashOutBonus}
         />
 
-        {/* Felt Watermark Venue Stamp (Top-Right) */}
-        <div
-          className={`game-theme absolute top-2 right-2.5 z-10 pointer-events-none hidden md:flex items-center gap-1.5 font-pixel text-[12px] sm:text-[13px] ${tableTheme.accentBadge.text} bg-black/40 px-2 py-0.5 rounded-lg border border-white/10 backdrop-blur-xs`}
-        >
-          <span>{tableTheme.icon}</span>
-          <span className="uppercase font-bold tracking-wider">{tableTheme.name}</span>
-        </div>
+        <AnimatePresence>
+          {tableNote && (
+            <motion.p
+              key={tableNote.id}
+              role="status"
+              initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -14, rotate: -3 }}
+              animate={{ opacity: 1, y: 0, rotate: -1 }}
+              exit={{ opacity: 0 }}
+              transition={{ type: 'spring', damping: 18, stiffness: 340 }}
+              className="table-note bar-paper"
+              style={{ top: stageHeight + 22 }}
+            >
+              {tableNote.text}
+            </motion.p>
+          )}
+        </AnimatePresence>
 
         {/* THE CALL: what suit is trump, once, as it is turned over. */}
         {/* The scaling belongs to the badge, never to this box. Animating a full
@@ -801,108 +832,70 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 1.15, y: -14 }}
                 transition={{ type: 'spring', damping: 16, stiffness: 260 }}
-                className="flex items-center gap-2.5 bg-slate-950/95 border-3 border-orange-500 px-4 py-2.5 rounded-2xl pixel-box shadow-2xl">
-                <PixelSuitIcon suit={briscolaSuit} size={26} />
-                <div className="text-left leading-tight">
-                  <div className="font-pixel text-[11px] text-orange-300/80 uppercase tracking-widest">
-                    Briscola
-                  </div>
-                  <div className="font-pixel text-sm text-orange-400 font-bold uppercase">
-                    {briscolaName}
-                  </div>
-                </div>
+                className="trump-call wood-sign">
+                <PixelSuitIcon suit={briscolaSuit} size={40} />
+                <p><small>Stasera comanda</small><span className="painted-sign">{briscolaName}</span></p>
               </motion.div>
             )}
           </AnimatePresence>
         </div>
 
-        {/* OPPONENT SECTION (Top of felt table) */}
-        <div ref={topBandRef} data-opponent-band className={`relative flex flex-col min-w-0 z-20 shrink-0 border-b ${tableTheme.dividerBorder} pb-1.5`}>
-          <div className="flex items-center justify-between gap-2">
-            {/* Opponent Info */}
-            <div className="flex-1 min-w-0 flex items-center gap-1.5 sm:gap-2">
-              <motion.div
-                key={`${opponentEmotion}-${opponentTrickCard?.id ?? 'none'}`}
-                animate={reduceMotion ? undefined : bodyReaction[opponentEmotion]}
-                transition={
-                  opponentEmotion === 'thinking'
-                    ? { duration: 2.4, repeat: Infinity, ease: 'easeInOut' }
-                    : { duration: 0.45, ease: 'easeOut' }
-                }
-                className="w-9 h-9 sm:w-10 sm:h-10 lg:w-16 lg:h-16 rounded-lg bg-slate-900 border-2 border-amber-500/70 pixel-box flex items-center justify-center p-0.5 shadow-lg shrink-0 relative"
-              >
-                <PixelAvatar
-                  characterId={currentBoss ? currentBoss.id : regular.characterId}
-                  emotion={opponentEmotion}
-                  size={avatarSize}
-                  showGlow={!!currentBoss}
-                />
+        {/* CHI HAI DAVANTI: seduto nel suo locale, dall'altra parte del tavolo.
+            Il bordo di legno in basso e' il tavolo, e taglia il mezzobusto. */}
+        <div ref={topBandRef} data-opponent-band className="relative min-w-0 z-20 shrink-0">
+          <div className="opponent-stage" data-boss={currentBoss ? true : undefined} style={{ height: stageHeight }}>
+            <div className="opponent-room pixelated" style={{ backgroundImage: placeImage(tableTheme.id) }} />
+            <motion.div
+              key={`${opponentEmotion}-${opponentTrickCard?.id ?? 'none'}`}
+              animate={reduceMotion ? undefined : bodyReaction[opponentEmotion]}
+              transition={
+                opponentEmotion === 'thinking'
+                  ? { duration: 2.4, repeat: Infinity, ease: 'easeInOut' }
+                  : { duration: 0.45, ease: 'easeOut' }
+              }
+              className="opponent-bust"
+            >
+              <PixelAvatar
+                characterId={currentBoss ? currentBoss.id : regular.characterId}
+                emotion={opponentEmotion}
+                size={bustSize}
+              />
+              {opponentSweating && !reduceMotion &&
+                [
+                  { left: '22%', top: '30%', delay: 0 },
+                  { left: '74%', top: '34%', delay: 0.5 },
+                  { left: '34%', top: '18%', delay: 1.1 },
+                ].map((bead) => (
+                  <motion.span
+                    key={`${bead.left}-${bead.top}`}
+                    initial={{ opacity: 0, y: 0 }}
+                    animate={{ opacity: [0, 1, 1, 0], y: [0, 6, 18] }}
+                    transition={{ duration: 1.5, repeat: Infinity, repeatDelay: 0.9, delay: bead.delay, ease: 'easeIn' }}
+                    style={{ left: bead.left, top: bead.top }}
+                    className="opponent-sweat"
+                  />
+                ))}
+            </motion.div>
 
-                {/* Beads of sweat. Three divs over whoever is sitting there, so
-                    it costs no art and works for every character and Boss. */}
-                {opponentSweating && !reduceMotion && (
-                  <>
-                    {[
-                      { left: '8%', top: '14%', delay: 0 },
-                      { left: '82%', top: '22%', delay: 0.5 },
-                      { left: '24%', top: '6%', delay: 1.1 },
-                    ].map((bead) => (
-                      <motion.span
-                        key={`${bead.left}-${bead.top}`}
-                        initial={{ opacity: 0, y: 0, scaleY: 0.7 }}
-                        animate={{ opacity: [0, 1, 1, 0], y: [0, 5, 13], scaleY: [0.7, 1, 1.3] }}
-                        transition={{
-                          duration: 1.5,
-                          repeat: Infinity,
-                          repeatDelay: 0.9,
-                          delay: bead.delay,
-                          ease: 'easeIn',
-                        }}
-                        style={{ left: bead.left, top: bead.top }}
-                        className="absolute w-[3px] h-[5px] lg:w-[5px] lg:h-[8px] rounded-b-full bg-sky-300/90 shadow-[0_0_3px_rgba(125,211,252,0.9)] pointer-events-none"
-                      />
-                    ))}
-                  </>
-                )}
-              </motion.div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5 leading-none min-w-0">
-                  <span className="font-pixel text-[13px] sm:text-[15px] lg:text-[15px] text-amber-300 font-bold truncate sm:whitespace-normal">
-                    {currentBoss ? currentBoss.name : regular.name}
-                  </span>
-                  {currentBoss && (
-                    <span className={`hidden sm:inline text-[11px] lg:text-[13px] bg-red-900 border border-red-500 text-red-200 px-1 lg:px-1.5 py-0.5 rounded font-pixel uppercase font-bold ${reduceMotion ? '' : 'animate-pulse'}`}>
-                      BOSS
-                    </span>
-                  )}
-                </div>
-                {opponentSpeech && (
-                  <details className="sm:hidden mt-1" name="table-disclosure" data-table-disclosure>
-                    <summary className="table-disclosure-toggle flex items-center gap-1 min-h-8 cursor-pointer font-condensed text-[17px] chalk-dim" aria-label={`Dialogo di ${currentBoss ? currentBoss.name : regular.name}`}>
-                      <span className="truncate min-w-0">&ldquo;{opponentSpeech}&rdquo;</span>
-                      <ChevronDown size={12} className="shrink-0" />
-                    </summary>
-                    <div className="table-note-popover absolute top-full left-0 right-0 mt-1 z-40 bar-paper px-3 py-2 font-condensed text-[20px] leading-snug ink">
-                      <div className="ink-red">{currentBoss ? currentBoss.name : regular.name}</div>
-                      <p>&ldquo;{opponentSpeech}&rdquo;</p>
-                    </div>
-                  </details>
-                )}
-              </div>
+            <div className="opponent-name">
+              <span className="wood-sign painted-sign">{currentBoss ? currentBoss.name : regular.name}</span>
+              {desktopNotes && ruleNote}
             </div>
 
-            {/* Opponent Face-down Cards */}
-            <div className="game-opponent-cards flex items-center gap-1 sm:gap-1.5 shrink-0">
-              {hasVision && (
-                <motion.span
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  className="bg-sky-950/90 border border-sky-400 text-sky-200 font-pixel text-[10px] sm:text-[11px] px-1 py-0.5 rounded uppercase whitespace-nowrap"
-                  title="Lo Specchietto del Baro: solo per questa presa"
-                >
-                  🪞 1ª presa
-                </motion.span>
-              )}
+            {opponentSpeech && (
+              <motion.p
+                key={opponentSpeech}
+                initial={reduceMotion ? false : { opacity: 0, scale: 0.86 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ type: 'spring', damping: 17, stiffness: 380 }}
+                className="opponent-speech"
+              >
+                {opponentSpeech}
+              </motion.p>
+            )}
+
+            <div className="opponent-cards" data-seen={hasVision || undefined}>
+              {hasVision && <span className="opponent-peek">Specchietto</span>}
               {opponentHand.map((card, i) => (
                 <PixelCard
                   key={card.id || i}
@@ -915,17 +908,17 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
               ))}
             </div>
           </div>
+          <div className="table-lip" />
 
-          <div className="flex flex-col sm:flex-row sm:items-start sm:gap-2">
-          {/* On phones the rule stays one line; its full text floats over the
-              felt so reading it never resizes the hand or the clash. */}
-          {currentBoss && (
-            <details className="game-boss-note sm:flex-1 sm:min-w-0" name={desktopNotes ? undefined : 'table-disclosure'} open={desktopNotes} data-table-disclosure={desktopNotes ? undefined : true}>
-              <summary className="table-disclosure-toggle sm:hidden mt-1 bar-paper px-2 min-h-8 flex items-center gap-2 cursor-pointer font-condensed text-[17px] leading-none">
-                <span className="ink-red shrink-0">Malus</span>
+          {/* Sul telefono la regola sta su una riga; il testo intero si apre sopra
+              il panno, senza spostare la mano. */}
+          {currentBoss && !desktopNotes && (
+            <details className="game-boss-note" name="table-disclosure" data-table-disclosure>
+              <summary className="table-disclosure-toggle mt-1 bar-paper px-2 min-h-8 flex items-center gap-2 cursor-pointer font-condensed text-[17px] leading-none">
+                <span className="ink-red shrink-0">Regola</span>
                 <span className={`min-w-0 truncate ${bossDebuffNeutralized ? 'ink-green' : 'ink'}`}>
                   {bossDebuffNeutralized
-                    ? `Scudo · ${bossShieldTricks} ${bossShieldTricks === 1 ? 'presa' : 'prese'}`
+                    ? `Sospesa per ${bossShieldTricks} ${bossShieldTricks === 1 ? 'presa' : 'prese'}`
                     : forcedLeadSuit && isOpeningTrick
                       ? `Apri di ${getSuitDisplayName(forcedLeadSuit)}`
                       : silencedJokerIndex !== null && activeJokers[silencedJokerIndex]
@@ -934,77 +927,9 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
                 </span>
                 <ChevronDown size={14} className="ink-red ml-auto shrink-0" />
               </summary>
-              <motion.div
-                initial={{ opacity: 0, y: -4 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="table-note-popover absolute top-full left-0 right-0 z-40 sm:static bar-paper mt-1.5 px-3 py-1.5 flex items-start gap-2 sm:min-w-0"
-                style={{ transform: 'rotate(-0.4deg)' }}
-              >
-                <div className="flex-1 min-w-0 text-left">
-                  <div className="font-pixel text-[12px] sm:text-[13px] ink-red uppercase tracking-[0.12em] flex items-center gap-1.5 flex-wrap">
-                    <span>Regola della casa · {currentBoss.name}</span>
-                    {bossDebuffNeutralized && (
-                      <span className="ink-green">
-                        scudo · {bossShieldTricks} {bossShieldTricks === 1 ? 'presa' : 'prese'}
-                      </span>
-                    )}
-                  </div>
-                  <div
-                    className={`font-condensed text-[18px] leading-tight mt-0.5 ${
-                      bossDebuffNeutralized ? 'ink-dim line-through' : 'ink'
-                    }`}
-                  >
-                    {currentBoss.debuffDescription}
-                  </div>
-
-                  {/* The rule as it stands this instant. The description says what
-                      the boss does; this says what it is doing to you now. */}
-                  {!bossDebuffNeutralized && forcedLeadSuit && isOpeningTrick && (
-                    <div className="mt-1 inline-flex items-center gap-1.5">
-                      <PixelSuitIcon suit={forcedLeadSuit} size={11} />
-                      <span className="font-condensed ink-red text-[16px] sm:text-[18px] uppercase leading-none">
-                        Pedaggio: apri di {getSuitDisplayName(forcedLeadSuit)}
-                      </span>
-                    </div>
-                  )}
-                  {!bossDebuffNeutralized &&
-                    silencedJokerIndex !== null &&
-                    activeJokers[silencedJokerIndex] && (
-                      <div className="mt-1 inline-flex items-baseline gap-1.5">
-                        <span className="font-condensed ink-red text-[16px] sm:text-[18px] uppercase leading-none">
-                          Zitto: {activeJokers[silencedJokerIndex].name}
-                        </span>
-                        {activeJokers.length > 1 && (
-                          <span className="font-condensed ink-dim text-[15px] leading-none">
-                            poi {activeJokers[(silencedJokerIndex + 1) % activeJokers.length].name}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                </div>
-              </motion.div>
+              <div className="table-note-popover absolute top-full left-0 right-0 z-40">{ruleNote}</div>
             </details>
           )}
-
-          {/* Desktop keeps its paper note; mobile reads it from the name row. */}
-          {opponentSpeech && !shortScreen && (
-            <motion.div
-              key={opponentSpeech}
-              initial={{ opacity: 0, y: -4, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.2 }}
-              className="hidden sm:block mt-1.5 self-start max-w-full bar-paper px-3 py-1.5 sm:flex-1 sm:min-w-0"
-              style={{ transform: 'rotate(-0.5deg)' }}
-            >
-              <span
-                className="font-condensed ink text-[17px] sm:text-[20px] leading-snug line-clamp-2"
-                title={opponentSpeech}
-              >
-                &ldquo;{opponentSpeech}&rdquo;
-              </span>
-            </motion.div>
-          )}
-          </div>
         </div>
 
         {/* CENTER ARENA: DECK + TRICK CLASH (ENLARGED CARDS) */}
@@ -1031,7 +956,7 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
                     faceDown={true}
                     size={deckCardSize}
                   />
-                  <div className="absolute -top-1.5 -left-1 bg-amber-500 text-slate-950 font-pixel text-[11px] sm:text-[12px] lg:text-[15px] px-1 lg:px-1.5 py-0.2 rounded shadow font-bold pixel-box whitespace-nowrap z-15">
+                  <div className="deck-count">
                     {deckCount}
                   </div>
                 </div>
@@ -1093,11 +1018,9 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
         </div>
 
             {/* Briscola Suit Pill Under Deck */}
-            <div className="mt-1.5 lg:mt-2.5 flex items-center gap-1 lg:gap-1.5 bg-slate-950/90 border border-orange-500/80 px-1.5 lg:px-3 py-0.5 lg:py-1 rounded-full pixel-box shadow">
-              <PixelSuitIcon suit={briscolaSuit} size={wideTable ? 16 : 10} />
-              <span className="font-pixel text-[10px] sm:text-[11px] lg:text-[14px] text-orange-400 font-bold uppercase">
-                {briscolaSuit}
-              </span>
+            <div className="trump-tag wood-sign painted-sign" aria-label={`Briscola: ${briscolaName}`}>
+              <PixelSuitIcon suit={briscolaSuit} size={wideTable ? 18 : 15} />
+              <span>{briscolaName}</span>
             </div>
           </div>
 
@@ -1163,7 +1086,7 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
                   </div>
                 ) : (
                   <div className={`${trickSlotClass} border border-dashed ${tableTheme.cardSlotBorder} ${tableTheme.cardSlotBg} rounded-lg flex items-center justify-center font-condensed chalk-dim text-[17px] sm:text-[19px] uppercase text-center p-1`}>
-                    {isPlayerTurn ? 'Aspetta' : 'Cala lui'}
+                    {isPlayerTurn ? 'Aspetta' : 'Tocca a loro'}
                   </div>
                 )}
               </AnimatePresence>
@@ -1181,7 +1104,7 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
                       transition={{ duration: 0.4, ease: 'easeOut' }}
                       className={`absolute inset-0 rounded-xl border pointer-events-none -z-10 ${
                         playerTrickCard.suit === briscolaSuit
-                          ? 'bg-orange-500/40 border-orange-400'
+                          ? 'bg-amber-300/40 border-amber-200'
                           : 'bg-amber-400/30 border-amber-300'
                       }`}
                     />
@@ -1210,7 +1133,7 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
                         isBriscola={playerTrickCard.suit === briscolaSuit}
                         className={`shadow-xl ${
                           playerTrickCard.suit === briscolaSuit
-                            ? 'ring-2 ring-orange-500/80 shadow-orange-500/40'
+                            ? 'shadow-amber-300/30'
                             : ''
                         }`}
                       />
@@ -1239,7 +1162,7 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
         </div>
 
         {/* 3. PLAYER HAND & ACTION CONTROLS (THE MAIN FOCUS) */}
-        <div className={`game-hand z-10 flex flex-col items-center shrink-0 border-t ${tableTheme.dividerBorder} pt-1`}>
+        <div className={`game-hand z-10 flex flex-col items-center shrink-0 pt-1`}>
           {/* One line, one job: what happens if you commit. When the opponent has
               already led the outcome is known, so it replaces the generic prompt. */}
           <div className="game-turn-status mb-1.5 flex items-center justify-center gap-1.5 leading-none min-h-[18px]" role="status">
@@ -1267,15 +1190,15 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
               <>
                 <span
                   className={`w-1.5 h-1.5 rounded-full ${
-                    isDealing ? 'bg-slate-400' : isPlayerTurn ? 'bg-emerald-400 animate-ping' : 'bg-amber-500'
+                    isPlayerTurn && selectedCard && !activeUnoToApply ? 'hidden' : isDealing ? 'bg-slate-400' : isPlayerTurn ? 'bg-emerald-400 animate-ping' : 'bg-amber-500'
                   }`}
                 />
                 <span className="font-condensed chalk-dim text-[18px] sm:text-[21px] leading-none uppercase">
                   {isDealing
-                    ? 'Si distribuiscono le carte...'
+                    ? 'Si danno le carte...'
                     : isPlayerTurn
-                      ? cashOutBonus !== null && !selectedCard && !activeUnoToApply ? 'Manche vinta: resta a giocare o alzati' : activeUnoToApply ? 'Scegli la carta a cui applicare la Sola' : selectedCard ? 'Premi Gioca per calare la carta' : 'Scegli una carta dalla mano'
-                      : 'L\'avversario sta giocando...'}
+                      ? cashOutBonus !== null && !selectedCard && !activeUnoToApply ? 'Manche vinta: resta a giocare o alzati' : activeUnoToApply ? 'Scegli la carta a cui applicare la Sola' : selectedCard ? '' : 'Scegli una carta'
+                      : 'Tocca a loro...'}
                 </span>
               </>
             )}

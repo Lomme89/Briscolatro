@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
+    "art": "node scripts/art/build.mjs",
     "test": "vitest run",
     "test:sim": "vitest run src/game/__sim__ --reporter=verbose",
     "sim": "tsx src/game/__sim__/cli.ts",

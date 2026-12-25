@@ -36,8 +36,8 @@ const V = CARD_POWER_VALUES;
  */
 const EDITION_POWERS: Record<Exclude<Edition, 'standard'>, CardPower> = {
   foil: {
-    label: 'Lamina',
-    description: `+${V.foilPlayedChips} Chips quando la giochi (+${V.foilCapturedChips} se la catturi dall'avversario).`,
+    label: 'Foil',
+    description: `+${V.foilPlayedChips} Chips quando la giochi (+${V.foilCapturedChips} se la catturi).`,
     className: 'bg-sky-950 border-sky-400 text-sky-200',
   },
   holo: {
@@ -52,7 +52,7 @@ const EDITION_POWERS: Record<Exclude<Edition, 'standard'>, CardPower> = {
   },
   gold: {
     label: 'Dorata',
-    description: `+$${V.goldPlayedDollars} quando la giochi, +$${V.goldCapturedDollars} se la catturi dall'avversario.`,
+    description: `+$${V.goldPlayedDollars} quando la giochi, +$${V.goldCapturedDollars} se la catturi.`,
     className: 'bg-amber-950 border-amber-400 text-amber-200',
   },
 };
@@ -70,17 +70,17 @@ const ENHANCEMENT_POWERS: Record<Exclude<Enhancement, 'none'>, CardPower> = {
   },
   wild: {
     label: 'Matta',
-    description: 'Vale sempre come carta di Briscola, qualunque sia il seme.',
+    description: 'È sempre Briscola, qualunque seme comandi.',
     className: 'bg-fuchsia-950 border-fuchsia-400 text-fuchsia-200',
   },
   steel: {
     label: 'Acciaio',
-    description: `x${V.steelXMult} Mult finché resta in mano: paga se NON la giochi.`,
+    description: `x${V.steelXMult} Mult finché la tieni in mano. Se la giochi, niente.`,
     className: 'bg-slate-800 border-slate-400 text-slate-200',
   },
   stone: {
     label: 'Pietra',
-    description: `+${V.stoneChips} Chips, ma non ha seme: non prende mai per seme né per Briscola.`,
+    description: `+${V.stoneChips} Chips, ma non ha seme: risponde sempre a vuoto.`,
     className: 'bg-stone-800 border-stone-400 text-stone-200',
   },
 };
@@ -88,22 +88,22 @@ const ENHANCEMENT_POWERS: Record<Exclude<Enhancement, 'none'>, CardPower> = {
 const SEAL_POWERS: Record<Exclude<Seal, 'none'>, CardPower> = {
   red: {
     label: 'Sigillo Rosso',
-    description: 'La carta conta due volte: Chips, Mult ed edizione si ripetono.',
+    description: 'La carta conta due volte.',
     className: 'bg-red-950 border-red-400 text-red-200',
   },
   gold: {
     label: 'Sigillo Oro',
-    description: `+$${V.goldSealDollars} ogni volta che vinci la presa in cui si trova.`,
+    description: `+$${V.goldSealDollars} ogni volta che vinci la presa in cui c’è.`,
     className: 'bg-amber-950 border-amber-400 text-amber-200',
   },
   blue: {
     label: 'Sigillo Blu',
-    description: `Vincendo la presa, ${V.blueSealChance * 100}% di ricevere una Carta Sola gratis.`,
+    description: `Se vinci la presa, ${V.blueSealChance * 100}% di trovare una Carta Sola.`,
     className: 'bg-blue-950 border-blue-400 text-blue-200',
   },
   purple: {
     label: 'Sigillo Viola',
-    description: 'Ti restituisce uno Scarto ogni volta che la giochi.',
+    description: 'Se ci vinci la presa, +1 Scarto.',
     className: 'bg-purple-950 border-purple-400 text-purple-200',
   },
 };
@@ -115,22 +115,22 @@ const SEAL_POWERS: Record<Exclude<Seal, 'none'>, CardPower> = {
 const SPECIAL_POWERS: Record<Exclude<CardSpecial, 'none'>, CardPower> = {
   segnata: {
     label: 'Segnata',
-    description: `${SPECIAL_INFO.segnata.bonus}. Però: ${SPECIAL_INFO.segnata.cost.toLowerCase()}.`,
+    description: `${SPECIAL_INFO.segnata.bonus}. Però: ${SPECIAL_INFO.segnata.cost.charAt(0).toLowerCase() + SPECIAL_INFO.segnata.cost.slice(1)}.`,
     className: 'bg-amber-950 border-amber-400 text-amber-200',
   },
   vetro: {
     label: 'Vetro',
-    description: `${SPECIAL_INFO.vetro.bonus}. Però: ${SPECIAL_INFO.vetro.cost.toLowerCase()}.`,
+    description: `${SPECIAL_INFO.vetro.bonus}. Però: ${SPECIAL_INFO.vetro.cost.charAt(0).toLowerCase() + SPECIAL_INFO.vetro.cost.slice(1)}.`,
     className: 'bg-cyan-950 border-cyan-400 text-cyan-200',
   },
   debito: {
     label: 'A Debito',
-    description: `${SPECIAL_INFO.debito.bonus}. Però: ${SPECIAL_INFO.debito.cost.toLowerCase()}.`,
+    description: `${SPECIAL_INFO.debito.bonus}. Però: ${SPECIAL_INFO.debito.cost.charAt(0).toLowerCase() + SPECIAL_INFO.debito.cost.slice(1)}.`,
     className: 'bg-emerald-950 border-emerald-400 text-emerald-200',
   },
   traditrice: {
     label: 'Traditrice',
-    description: `${SPECIAL_INFO.traditrice.bonus}. Però: ${SPECIAL_INFO.traditrice.cost.toLowerCase()}.`,
+    description: `${SPECIAL_INFO.traditrice.bonus}. Però: ${SPECIAL_INFO.traditrice.cost.charAt(0).toLowerCase() + SPECIAL_INFO.traditrice.cost.slice(1)}.`,
     className: 'bg-rose-950 border-rose-400 text-rose-200',
   },
 };

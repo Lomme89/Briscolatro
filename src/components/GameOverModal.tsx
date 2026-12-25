@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { isBossEncounter } from '../game/gameState';
 import { motion } from 'motion/react';
+import { getOpponentIntro } from '../data/opponents';
+import { PixelAvatar } from './PixelAvatar';
 import { ALL_DECKS } from '../data/decks';
 import { buildShareText, formatDailyDate } from '../game/daily';
 import { sound } from '../services/soundEngine';
@@ -103,7 +105,8 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             }
           />
 
-          <div className="flex justify-end mt-3 mb-1 pr-1">
+          <div className="receipt-face">
+            <PixelAvatar characterId={getOpponentIntro(ante, round).characterId} emotion={won ? 'shocked' : 'happy'} size={108} />
             <RubberStamp
               text={won ? 'Campione' : 'Chiuso'}
               tone={won ? 'green' : 'red'}
@@ -115,9 +118,9 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 
           <p className="font-condensed ink text-[17px] sm:text-[18px] leading-snug text-center max-w-md mx-auto">
             {won
-              ? 'Sei il nuovo Campione indiscusso del Torneo di Briscolatro! Tutti i bari e i veterani del Bar Sport si inchinano alla tua maestria.'
+              ? 'Hai battuto tutti, dal bar al Casinò. Da stasera quel tavolo è tuo.'
               : summary.defeatReason ||
-                `Non hai raggiunto il target di ${it(targetScore)} Chips ad Ante ${ante}. Riprova combinando nuovi Jolly e Carte Sola!`}
+                `Servivano ${it(targetScore)} Chips. Sarà per domani sera.`}
           </p>
 
           {/* Una run Endless che finisce e' comunque una run vinta: la campagna
@@ -127,16 +130,16 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               <ReceiptLine label="Campagna" value="completata" tone="green" />
               {summary.endlessAnte !== undefined && (
                 <ReceiptLine
-                  label="Record endless"
+                  label="Ante più alto"
                   value={`Ante ${summary.endlessAnte}`}
                   tone="ink"
                 />
               )}
               {summary.endlessTierName && (
-                <ReceiptLine label="Tier" value={summary.endlessTierName} tone="dim" />
+                <ReceiptLine label="Fin dove" value={summary.endlessTierName} tone="dim" />
               )}
               {summary.isNewEndlessRecord && (
-                <ReceiptLine label="Nuovo record endless" value="segnato" tone="green" />
+                <ReceiptLine label="Nuovo record" value="segnato" tone="green" />
               )}
             </div>
           )}
@@ -157,12 +160,12 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             />
             <ReceiptLine
               label="Punti briscola"
-              note="tu / lui"
+              note="tu / loro"
               value={`${totalBriscolaPointsPlayer} / ${totalBriscolaPointsOpponent}`}
             />
             <ReceiptLine label="Mazzo" value={deckName} tone="dim" />
             {summary.daily && <ReceiptLine label="Partita del giorno" value={formatDailyDate(summary.daily)} />}
-            <ReceiptLine label="Incassato nella run" value={`$${totalMoneyEarned}`} tone="green" />
+            <ReceiptLine label="Incassato in tutto" value={`$${totalMoneyEarned}`} tone="green" />
             <div className="pt-2 mt-1 border-t-2 border-[rgba(58,44,24,0.5)]">
               <ReceiptLine label="Resta in tasca" value={`$${finalMoney}`} tone="ink" strong />
             </div>

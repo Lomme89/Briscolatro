@@ -31,6 +31,8 @@ La CI usa `bun install --frozen-lockfile`: se cambi le dipendenze, aggiorna anch
 | `src/game` | Regole, punteggio, AI, salvataggi. Funzioni pure, senza React |
 | `src/game/__sim__` | Il simulatore, che usa le stesse funzioni del gioco |
 | `src/data` | Jolly, Carte Sola, mazzi, Boss, avversari |
+| `scripts/art` | I disegni, scritti in codice: ritratti, Jolly, locali e dorso. `npm run art` li rigenera |
+| `src/services` | Suoni e musica. `songs.ts` contiene i brani, una nota alla volta |
 | `src/components` | Schermate. `diegetic/` contiene i materiali: carta, scontrini, finestre |
 | `src/hooks` | Stato permanente: progressi, albo, impostazioni, salvataggio |
 

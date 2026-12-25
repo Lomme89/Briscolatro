@@ -53,12 +53,7 @@ export const JokerSlot: React.FC<JokerSlotProps> = ({
 
   if (!joker) {
     return (
-      <div 
-        className={`${sizeClasses} border-2 border-dashed border-slate-700/60 rounded-lg flex flex-col items-center justify-center text-slate-600 bg-slate-900/30 shrink-0`}
-      >
-        <span className={`${isSmall ? 'text-sm sm:text-base' : 'text-lg sm:text-xl'} opacity-30`}>🃏</span>
-        <span className="text-[11px] sm:text-[12px] font-pixel mt-0.5 opacity-40">VUOTO</span>
-      </div>
+      <div className={`${sizeClasses} empty-slot`} aria-label="Posto libero" />
     );
   }
 
@@ -123,7 +118,7 @@ export const JokerSlot: React.FC<JokerSlotProps> = ({
             whole point of the rotation is that you can see it coming. */}
         {isSilenced && (
           <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/55 pointer-events-none">
-            <span className="text-base drop-shadow">🔇</span>
+            <span className="font-pixel text-[16px] text-white">Zitto</span>
           </div>
         )}
         {/* Portrait, or the accent glow it replaces */}
@@ -143,8 +138,8 @@ export const JokerSlot: React.FC<JokerSlotProps> = ({
 
         {/* Top bar: Rarity & Icon */}
         <div className="flex items-center justify-between z-10 leading-none">
-          <span className={`text-[10px] sm:text-[11px] font-pixel px-0.5 sm:px-1 py-0.5 rounded font-bold uppercase ${rarityBadge}`}>
-            {isSmall ? RARITY_LABEL[joker.rarity].slice(0, 3) : RARITY_LABEL[joker.rarity]}
+          <span className={`text-[10px] sm:text-[11px] font-pixel rounded uppercase ${isSmall ? 'w-2.5 h-2.5' : 'px-0.5 sm:px-1 py-0.5'} ${rarityBadge}`}>
+            {isSmall ? '' : RARITY_LABEL[joker.rarity]}
           </span>
         </div>
 
@@ -165,7 +160,7 @@ export const JokerSlot: React.FC<JokerSlotProps> = ({
             <span className="text-amber-400 font-bold">${buyCost || joker.cost}</span>
           ) : (
             <span className="text-slate-300 text-[10px] sm:text-[11px] truncate max-w-full">
-              {joker.chipsBonus ? `+${joker.chipsBonus}C` : joker.multBonus ? `+${joker.multBonus}M` : joker.xMultBonus ? `x${joker.xMultBonus}M` : 'ABILITA'}
+              {joker.chipsBonus ? `+${joker.chipsBonus}C` : joker.multBonus ? `+${joker.multBonus}M` : joker.xMultBonus ? `x${joker.xMultBonus}M` : ''}
             </span>
           )}
         </div>

@@ -14,6 +14,7 @@ import { PICKER_CARD_BOX } from './cardSizing';
 import { CardFaceArt, getJokerArtUrl, getUnoArtUrl, PrintedFace } from './CardFaceArt';
 import { sound } from '../services/soundEngine';
 import confetti from 'canvas-confetti';
+import { placeImage } from './places';
 import { boosterAbandonLabel, discountedShopCost } from '../game/shopRules';
 import {
   getConsumableSlotCap,
@@ -80,7 +81,7 @@ interface ShopViewProps {
 export const ShopView: React.FC<ShopViewProps> = ({ model, actions }) => {
   const {
     build: { money, jokers, consumables, vouchers, maxJokers, maxConsumables, trickLevels },
-    visit: { slotRules, runDeck, ante, round, shopState },
+    visit: { slotRules, runDeck, ante, shopState },
   } = model;
   const {
     onBuyJoker,
@@ -377,14 +378,14 @@ export const ShopView: React.FC<ShopViewProps> = ({ model, actions }) => {
       {/* 1. L'INSEGNA DEL BANCONE
           L'insegna di legno del Bar Sport, la stessa del locale nella scelta
           del tavolo: nome in ottone, dove sei arrivato e quanto hai in tasca. */}
-      <div className="shop-header wood-sign rounded-[8px] mb-2.5">
+      <div className="shop-header wood-sign rounded-[8px] mb-2.5" style={{ '--room': placeImage('theme_rustic_bar') } as React.CSSProperties}>
         <div className="rounded-[3px] px-3 py-2 sm:px-4 sm:py-2.5 flex items-center justify-between gap-2 flex-wrap">
           <div className="min-w-0">
             <h2 className="font-pixel painted-sign text-[22px] sm:text-[26px] tracking-[0.06em] leading-none truncate">
-              BAR SPORT
+              LA BOTTEGA
             </h2>
             <p className="font-condensed chalk-dim text-[15px] sm:text-[17px] uppercase leading-none mt-1">
-              Ante {ante} · Round {round}
+              Ante {ante}
             </p>
           </div>
 
@@ -561,7 +562,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ model, actions }) => {
         <div className="flex items-baseline justify-between gap-3 mb-2.5 flex-wrap">
           <h3 className="font-pixel text-[18px] sm:text-[20px] chalk-yellow leading-none">Le lezioni del Nonno</h3>
           <span className="font-retro text-[14px] sm:text-[15px] chalk-dim leading-tight">
-            Ogni livello rende di più quel tipo di presa, per tutta la run
+            Ogni livello fa rendere di più un tipo di presa, per tutta la partita
           </span>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -664,7 +665,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ model, actions }) => {
             {/* Always for sale until the cap: a bad reroll must never hide them. */}
             <SlotServiceButton
               icon="🪑"
-              label="Amplia tavolo"
+              label="Un posto al tavolo"
               microcopy="+1 slot Jolly"
               currentSlots={maxJokers}
               cap={getJokerSlotCap(slotRules)}
@@ -674,7 +675,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ model, actions }) => {
             />
             <SlotServiceButton
               icon="👝"
-              label="Allarga tasca"
+              label="Una tasca in più"
               microcopy="+1 slot Carte Sola"
               currentSlots={maxConsumables}
               cap={getConsumableSlotCap(slotRules)}

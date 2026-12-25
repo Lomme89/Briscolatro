@@ -80,6 +80,11 @@ export function shuffleDeck<T>(deck: T[]): T[] {
   return shuffleRun(deck);
 }
 
+/** "Tre di Coppe", come lo direbbe chiunque al tavolo. */
+export function getCardName(card: Pick<PlayingCard, 'rank' | 'suit'>): string {
+  return `${RANK_INFO[card.rank].name} di ${getSuitDisplayName(card.suit)}`;
+}
+
 export function getSuitDisplayName(suit: Suit): string {
   switch (suit) {
     case 'denari': return 'Denari';

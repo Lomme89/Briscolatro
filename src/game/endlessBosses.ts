@@ -72,7 +72,7 @@ export const ENDLESS_MODIFIERS: EndlessModifier[] = [
   {
     id: 'mod_lisce_mute',
     name: 'Lisce Mute',
-    description: 'Le carte Lisce (0 pt) non assegnano Chips base.',
+    description: 'Le lisce non danno Chips.',
     family: 'scoring',
     grants: ['no_lisce_chips'],
     tiers: ALL_TIERS,
@@ -80,7 +80,7 @@ export const ENDLESS_MODIFIERS: EndlessModifier[] = [
   {
     id: 'mod_carichi_dimezzati',
     name: 'Carichi Dimezzati',
-    description: 'Assi e Tre valgono meta\' dei loro punti.',
+    description: 'Assi e Tre valgono la metà dei punti.',
     family: 'scoring',
     grants: ['half_carichi'],
     tiers: ALL_TIERS,
@@ -88,7 +88,7 @@ export const ENDLESS_MODIFIERS: EndlessModifier[] = [
   {
     id: 'mod_mani_legate',
     name: 'Mani Legate',
-    description: 'Un Scarto in meno per questo incontro.',
+    description: 'Uno Scarto in meno per questa manche.',
     family: 'resource',
     grants: [],
     discardPenalty: 1,
@@ -97,7 +97,7 @@ export const ENDLESS_MODIFIERS: EndlessModifier[] = [
   {
     id: 'mod_coperto',
     name: 'Gioco Coperto',
-    description: 'La carta avversaria resta coperta finche\' non rispondi.',
+    description: 'Le sue carte restano coperte finché non rispondi.',
     family: 'scoring',
     grants: ['hidden_opponent_card'],
     tiers: ALL_TIERS,
@@ -105,7 +105,7 @@ export const ENDLESS_MODIFIERS: EndlessModifier[] = [
   {
     id: 'mod_mescolo',
     name: 'Mescolo Continuo',
-    description: 'Il seme di Briscola cambia ogni 3 prese.',
+    description: 'La Briscola cambia seme ogni 3 prese.',
     family: 'suit_rewrite',
     grants: ['rotating_briscola'],
     tiers: FROM_SOVRACCARICO,
@@ -113,7 +113,7 @@ export const ENDLESS_MODIFIERS: EndlessModifier[] = [
   {
     id: 'mod_pedaggio',
     name: 'Pedaggio del Gigante',
-    description: 'Dopo una presa vinta devi riaprire con lo stesso seme, se ce l\'hai.',
+    description: 'Dopo una presa vinta riapri con lo stesso seme, se ce l’hai.',
     family: 'lead_restriction',
     grants: ['forced_suit_chain'],
     tiers: FROM_SOVRACCARICO,
@@ -121,7 +121,7 @@ export const ENDLESS_MODIFIERS: EndlessModifier[] = [
   {
     id: 'mod_banco_chiuso',
     name: 'Banco Chiuso',
-    description: 'Non puoi aprire la presa con i Denari, a meno che tu non abbia solo quelli.',
+    description: 'Non puoi aprire di Denari se in mano hai altro.',
     family: 'lead_restriction',
     grants: ['no_denari_first'],
     tiers: FROM_SOVRACCARICO,
@@ -129,7 +129,7 @@ export const ENDLESS_MODIFIERS: EndlessModifier[] = [
   {
     id: 'mod_lame',
     name: 'Tutte Lame',
-    description: 'Le Spade avversarie contano come Briscola.',
+    description: 'Le sue Spade valgono come Briscola.',
     family: 'suit_rewrite',
     grants: ['spades_are_briscola'],
     tiers: ['ultra_istinto', 'trascendente', 'fuori_scala'],
@@ -137,7 +137,7 @@ export const ENDLESS_MODIFIERS: EndlessModifier[] = [
   {
     id: 'mod_silenzio',
     name: 'Coro Muto',
-    description: 'Un tuo Jolly per presa resta zitto, in ordine dal primo.',
+    description: 'A ogni presa zittisce un tuo Jolly, in ordine dal primo all’ultimo.',
     family: 'silence',
     grants: ['rotating_joker_silence'],
     tiers: ['ultra_istinto', 'trascendente', 'fuori_scala'],
@@ -145,7 +145,7 @@ export const ENDLESS_MODIFIERS: EndlessModifier[] = [
   {
     id: 'mod_mescolo_stretto',
     name: 'Mescolo Stretto',
-    description: 'Il seme di Briscola cambia ogni 2 prese.',
+    description: 'La Briscola cambia seme ogni 2 prese.',
     family: 'suit_rewrite',
     grants: ['rotating_briscola'],
     briscolaRotationPeriod: 2,

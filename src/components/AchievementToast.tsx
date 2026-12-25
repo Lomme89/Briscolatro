@@ -12,14 +12,14 @@ export function AchievementToast({ achievement, onDone }: { achievement: Achieve
   }, [achievement, onDone]);
 
   return (
-    <div className="fixed inset-x-0 top-3 z-[95] flex justify-center px-3 pointer-events-none" role="status">
+    <div className="fixed inset-x-0 bottom-3 sm:bottom-auto sm:top-3 z-[95] flex justify-center px-3 pointer-events-none" role="status">
       <AnimatePresence mode="wait">
         {achievement && (
           <motion.div
             key={achievement.id}
-            initial={{ y: -70 }}
-            animate={{ y: 0, rotate: -0.8 }}
-            exit={{ y: -90 }}
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1, rotate: -0.8 }}
+            exit={{ opacity: 0 }}
             transition={{ type: 'spring', damping: 20, stiffness: 260 }}
             className="bar-paper rounded-[3px] px-4 py-2.5 flex items-center gap-3 max-w-sm"
           >

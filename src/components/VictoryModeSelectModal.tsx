@@ -16,10 +16,10 @@ interface VictoryModeSelectModalProps {
 
 /** What each rule feels like to play. The rule itself is `info.description`. */
 const FLAVOR: Record<VictoryMode, string> = {
-  briscolatro: 'Costruisci la squadra di Jolly e fai esplodere i punti. L’obiettivo cresce a ogni Ante.',
+  briscolatro: 'Metti insieme i Jolly giusti e fai saltare il banco. L’obiettivo cresce a ogni Ante.',
   sbaraglio: 'Due strade per vincere: i Jolly, o la vecchia maniera.',
   traditional: 'Qui conta saper giocare a carte. I 61 punti non crescono mai.',
-  double_challenge: 'Tutte e due insieme, ogni sera. Per chi le ha già viste tutte.',
+  double_challenge: 'Tutte e due, ogni sera. Poi non dire che non ti avevamo avvisato.',
 };
 
 /**

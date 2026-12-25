@@ -267,13 +267,13 @@ export const PixelSuitIcon: React.FC<Props> = ({ suit, className = '', size = 24
           <rect x="18" y="18" width="2" height="2" fill="#d97706" />
           <rect x="6" y="20" width="12" height="2" fill="#d97706" />
           {/* Gold Coin Fill */}
-          <rect x="6" y="4" width="12" height="16" fill="#fbbf24" />
-          <rect x="4" y="6" width="16" height="12" fill="#f59e0b" />
-          <rect x="6" y="6" width="12" height="12" fill="#fde047" />
+          <rect x="6" y="4" width="12" height="16" fill="#e0a21b" />
+          <rect x="4" y="6" width="16" height="12" fill="#c9840f" />
+          <rect x="6" y="6" width="12" height="12" fill="#f4c93a" />
           {/* Sun Rays / Star Center */}
           <rect x="11" y="7" width="2" height="10" fill="#b45309" />
           <rect x="7" y="11" width="10" height="2" fill="#b45309" />
-          <rect x="9" y="9" width="6" height="6" fill="#f59e0b" />
+          <rect x="9" y="9" width="6" height="6" fill="#c9840f" />
           <rect x="11" y="11" width="2" height="2" fill="#ffffff" />
         </svg>
       );
@@ -289,15 +289,15 @@ export const PixelSuitIcon: React.FC<Props> = ({ suit, className = '', size = 24
           xmlns="http://www.w3.org/2000/svg"
         >
           {/* Goblet Rim */}
-          <rect x="5" y="3" width="14" height="2" fill="#ef4444" />
-          <rect x="4" y="5" width="16" height="3" fill="#f87171" />
+          <rect x="5" y="3" width="14" height="2" fill="#c22f2a" />
+          <rect x="4" y="5" width="16" height="3" fill="#dc5a4a" />
           {/* Cup Bowl */}
-          <rect x="6" y="8" width="12" height="4" fill="#ef4444" />
-          <rect x="8" y="12" width="8" height="3" fill="#dc2626" />
-          <rect x="10" y="15" width="4" height="4" fill="#fbbf24" />
+          <rect x="6" y="8" width="12" height="4" fill="#c22f2a" />
+          <rect x="8" y="12" width="8" height="3" fill="#96201d" />
+          <rect x="10" y="15" width="4" height="4" fill="#e0a21b" />
           {/* Base */}
           <rect x="6" y="19" width="12" height="2" fill="#b45309" />
-          <rect x="4" y="21" width="16" height="2" fill="#f59e0b" />
+          <rect x="4" y="21" width="16" height="2" fill="#c9840f" />
           {/* Wine / Gold Glint */}
           <rect x="8" y="6" width="3" height="3" fill="#fef08a" />
           <rect x="11" y="10" width="2" height="2" fill="#fef08a" />
@@ -315,15 +315,15 @@ export const PixelSuitIcon: React.FC<Props> = ({ suit, className = '', size = 24
           xmlns="http://www.w3.org/2000/svg"
         >
           {/* Curved Sword Blade */}
-          <rect x="11" y="2" width="2" height="3" fill="#93c5fd" />
-          <rect x="10" y="5" width="4" height="3" fill="#e0f2fe" />
-          <rect x="9" y="8" width="5" height="4" fill="#93c5fd" />
-          <rect x="8" y="12" width="5" height="3" fill="#60a5fa" />
-          <rect x="9" y="15" width="4" height="2" fill="#3b82f6" />
+          <rect x="11" y="2" width="2" height="3" fill="#3f7cbf" />
+          <rect x="10" y="5" width="4" height="3" fill="#8fbce8" />
+          <rect x="9" y="8" width="5" height="4" fill="#3f7cbf" />
+          <rect x="8" y="12" width="5" height="3" fill="#2d64a6" />
+          <rect x="9" y="15" width="4" height="2" fill="#20487f" />
           {/* Crossguard */}
           <rect x="5" y="17" width="14" height="2" fill="#d97706" />
-          <rect x="4" y="16" width="2" height="4" fill="#fbbf24" />
-          <rect x="18" y="16" width="2" height="4" fill="#fbbf24" />
+          <rect x="4" y="16" width="2" height="4" fill="#e0a21b" />
+          <rect x="18" y="16" width="2" height="4" fill="#e0a21b" />
           {/* Hilt and Pommel */}
           <rect x="11" y="19" width="2" height="3" fill="#78350f" />
           <rect x="10" y="22" width="4" height="2" fill="#d97706" />
@@ -349,9 +349,9 @@ export const PixelSuitIcon: React.FC<Props> = ({ suit, className = '', size = 24
           <rect x="9" y="16" width="6" height="4" fill="#166534" />
           <rect x="11" y="20" width="2" height="3" fill="#14532d" />
           {/* Sprouting Green Leaves */}
-          <rect x="6" y="7" width="3" height="2" fill="#4ade80" />
+          <rect x="6" y="7" width="3" height="2" fill="#3f9c56" />
           <rect x="5" y="8" width="2" height="2" fill="#22c55e" />
-          <rect x="15" y="12" width="3" height="2" fill="#4ade80" />
+          <rect x="15" y="12" width="3" height="2" fill="#3f9c56" />
           <rect x="17" y="13" width="2" height="2" fill="#22c55e" />
           {/* Wood Grain Highlights */}
           <rect x="11" y="4" width="1" height="4" fill="#86efac" />

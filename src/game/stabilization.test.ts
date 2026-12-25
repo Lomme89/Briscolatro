@@ -182,7 +182,7 @@ describe('shop, UI rules and defeat copy', () => {
   });
 
   it('a paid booster requires the explicit remaining-choice abandonment label', () => {
-    expect(boosterAbandonLabel(2, 1)).toBe('RINUNCIA ALLE 1 SCELTE');
+    expect(boosterAbandonLabel(2, 1)).toBe('Lascia l’ultima carta');
   });
 
   it('rapid spending can never make money negative', () => {

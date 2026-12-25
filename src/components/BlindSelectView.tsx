@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { PixelAvatar } from './PixelAvatar';
 import { TableFeltPattern } from './TableFeltPattern';
+import { placeImage } from './places';
 import { getTableThemeForAnte } from '../data/tableThemes';
 import { getOpponentIntro } from '../data/opponents';
 import {
@@ -92,6 +93,7 @@ export const BlindSelectView: React.FC<BlindSelectViewProps> = ({
 
   useEffect(() => {
     if (!revealed) return;
+    sound.playVoice(opponent.characterId, opponent.quote);
     let index = 0;
     if (reduceMotion) {
       setTypedQuote(opponent.quote);
@@ -138,6 +140,7 @@ export const BlindSelectView: React.FC<BlindSelectViewProps> = ({
             background: `radial-gradient(circle at 50% 35%, ${theme.ambientGlow} 0%, rgba(0,0,0,0.75) 100%)`,
           }}
         />
+        <div className="blind-room pixelated" data-boss={opponent.isBoss || undefined} style={{ backgroundImage: placeImage(theme.id) }} />
       </div>
 
       <div className="blind-intro-content relative z-10 min-h-full flex flex-col max-w-3xl mx-auto w-full px-3 sm:px-5 py-3 sm:py-5 gap-3">
@@ -185,44 +188,25 @@ export const BlindSelectView: React.FC<BlindSelectViewProps> = ({
               transition={{ type: 'spring', damping: 14, stiffness: 220 }}
               className="blind-intro-identity flex flex-col items-center"
             >
-              {/* Chi si siede al tavolo sta nella stessa cornice di legno delle
-                  foto appese al muro del locale. Il Boss la fa scaldare, ma
-                  resta la stessa cornice: cambia la luce, non il mobile. */}
-              <div
-                className="blind-intro-portrait wood-sign relative rounded-[8px] p-2"
-                style={
-                  opponent.isBoss
-                    ? { boxShadow: '0 22px 40px -10px rgba(0,0,0,0.82), 0 0 26px rgba(158,58,46,0.35), inset 0 2px 0 rgba(255,226,178,0.3)' }
-                    : undefined
-                }
-              >
+              {/* In piedi davanti al suo locale, prima di sedersi. */}
+              <div className="blind-intro-portrait relative">
                 <PixelAvatar
                   characterId={opponent.characterId}
-                  emotion={opponent.isBoss ? 'angry' : 'idle'}
-                  size={opponent.isBoss ? 112 : 96}
-                  showGlow={opponent.isBoss}
+                  emotion={!revealed ? 'thinking' : opponent.isBoss ? 'angry' : 'idle'}
+                  size={216}
                 />
-                {opponent.isBoss && (
-                  <motion.span
-                    animate={reduceMotion ? undefined : { scale: [1, 1.12, 1] }}
-                    transition={reduceMotion ? undefined : { repeat: Infinity, duration: 1.4 }}
-                    className="wood-sign absolute -top-3 left-1/2 -translate-x-1/2 painted-sign font-pixel text-[12px] sm:text-[13px] px-2 py-1 rounded-[3px] uppercase whitespace-nowrap"
-                  >
-                    Boss dell'Ante
-                  </motion.span>
-                )}
               </div>
 
-              <div className="blind-intro-name mt-3 text-center">
+              <div className="blind-intro-name wood-sign text-center">
                 <div
                   className={`font-condensed text-[26px] sm:text-[32px] leading-none uppercase tracking-[0.02em] ${
-                    opponent.isBoss ? 'chalk-red' : 'chalk'
+                    opponent.isBoss ? 'chalk-red' : 'painted-sign'
                   }`}
                 >
                   {opponent.name}
                 </div>
                 <div className="font-condensed chalk-dim text-[17px] sm:text-[20px] leading-tight mt-1">
-                  {opponent.title}
+                  {opponent.isBoss ? 'Boss · ' : ''}{opponent.title}
                 </div>
               </div>
             </motion.div>
@@ -342,7 +326,7 @@ export const BlindSelectView: React.FC<BlindSelectViewProps> = ({
                 isBossEncounter(round) ? 'ink-red' : 'ink-dim'
               }`}
             >
-              {isBossEncounter(round) ? 'Regola della casa · in vigore' : `In fondo all'Ante · ${boss.name}`}
+              {isBossEncounter(round) ? 'Regola della casa · in vigore' : `Poi ti aspetta ${boss.name}`}
             </div>
             <div
               className={`font-condensed text-[17px] sm:text-[20px] leading-tight mt-1 ${

@@ -41,8 +41,8 @@ export const VICTORY_MODES: Record<VictoryMode, VictoryModeInfo> = {
   briscolatro: {
     id: 'briscolatro',
     label: 'Briscolatro',
-    description: 'Supera il target Chips.',
-    badge: 'ROGUELIKE',
+    description: 'Raggiungi l’obiettivo di Chips.',
+    badge: 'CONSIGLIATA',
     badgeClass: 'bg-amber-600 border-amber-300 text-white',
     needsChips: true,
     needsBriscola: false,
@@ -53,7 +53,7 @@ export const VICTORY_MODES: Record<VictoryMode, VictoryModeInfo> = {
   sbaraglio: {
     id: 'sbaraglio',
     label: 'Sbaraglio',
-    description: 'Fai il target oppure conquista 61 Punti Briscola.',
+    description: 'Raggiungi l’obiettivo di Chips, oppure fai 61 punti Briscola.',
     // Not "easy": the 61 does not scale with the Ante while the target does, so
     // it opens up as the run goes on. Named for what it is, not for a rung on
     // a ladder.
@@ -68,7 +68,7 @@ export const VICTORY_MODES: Record<VictoryMode, VictoryModeInfo> = {
   traditional: {
     id: 'traditional',
     label: 'Briscola',
-    description: 'Conquista 61 Punti Briscola.',
+    description: 'Fai 61 punti Briscola.',
     badge: 'TRADIZIONALE',
     badgeClass: 'bg-emerald-600 border-emerald-300 text-white',
     needsChips: false,
@@ -80,7 +80,7 @@ export const VICTORY_MODES: Record<VictoryMode, VictoryModeInfo> = {
   double_challenge: {
     id: 'double_challenge',
     label: 'Doppia Sfida',
-    description: 'Fai il target e conquista 61 Punti Briscola.',
+    description: 'Raggiungi l’obiettivo di Chips e fai 61 punti Briscola.',
     badge: 'DIFFICILE',
     badgeClass: 'bg-rose-600 border-rose-300 text-white',
     needsChips: true,
@@ -189,30 +189,30 @@ export function victoryHeadline(check: VictoryCheck, briscolaPoints: number): st
   if (!check.won) {
     switch (check.mode) {
       case 'double_challenge':
-        if (check.chipsPassed) return 'Target raggiunto, ma hai perso la Briscola.';
-        if (check.briscolaPassed) return 'Hai vinto la Briscola, ma non hai raggiunto il target.';
-        return 'Né il target né la Briscola.';
+        if (check.chipsPassed) return 'Le Chips c’erano. I 61 punti no.';
+        if (check.briscolaPassed) return 'I 61 punti c’erano. Le Chips no.';
+        return 'Né le Chips né i 61 punti.';
       case 'traditional':
-        return `Ti servivano 61 punti: ne hai fatti ${briscolaPoints}.`;
+        return `Ne servivano 61, ne hai fatti ${briscolaPoints}.`;
       case 'sbaraglio':
-        return 'Né il target né i 61 punti.';
+        return 'Né le Chips né i 61 punti.';
       default:
-        return 'Il punteggio non è bastato.';
+        return 'Stavolta paghi tu.';
     }
   }
 
   switch (check.mode) {
     case 'sbaraglio':
-      if (check.victoryRoute === 'both') return 'VITTORIA COMPLETA — Entrambi.';
+      if (check.victoryRoute === 'both') return 'Chips e 61 punti. Non bastava una cosa sola?';
       return check.victoryRoute === 'chips'
-        ? 'VITTORIA — Target raggiunto.'
-        : 'VITTORIA — Briscola conquistata.';
+        ? 'Vinta a Chips.'
+        : 'Vinta a Briscola, alla vecchia maniera.';
     case 'traditional':
-      return `VITTORIA — ${briscolaPoints} punti.`;
+      return `${briscolaPoints} punti. Offre l’altro.`;
     case 'double_challenge':
-      return 'VITTORIA — Target e Briscola.';
+      return 'Chips e 61 punti, come promesso.';
     default:
-      return 'VITTORIA — Banco superato.';
+      return 'Stasera offre l’altro.';
   }
 }
 
@@ -223,20 +223,20 @@ export function buildDefeatReason(
   targetScore: number,
   briscolaPoints: number
 ): string {
-  const chips = `${score.toLocaleString()} / ${targetScore.toLocaleString()} Chips`;
+  const chips = `${score.toLocaleString('it-IT')} / ${targetScore.toLocaleString('it-IT')} Chips`;
   const traditional = `${briscolaPoints}/120 punti Briscola`;
 
   switch (check.mode) {
     case 'traditional':
-      return `Hai conquistato ${traditional}: servivano 61 punti.`;
+      return `Hai fatto ${traditional}. Ne servivano 61.`;
     case 'sbaraglio':
-      return `Non hai completato nessuna via di vittoria: ${chips} e ${traditional} (servivano 61).`;
+      return `Né l’una né l’altra: ${chips} e ${traditional}.`;
     case 'double_challenge':
-      if (check.chipsPassed) return `Target Chips raggiunto, ma hai conquistato solo ${traditional}: servivano 61 punti.`;
-      if (check.briscolaPassed) return `Briscola conquistata, ma il target Chips non è stato raggiunto: ${chips}.`;
-      return `Doppia Sfida fallita: ${chips} e ${traditional} (servivano 61).`;
+      if (check.chipsPassed) return `Le Chips c’erano, ma ti sei fermato a ${traditional}. Ne servivano 61.`;
+      if (check.briscolaPassed) return `I 61 punti c’erano, le Chips no: ${chips}.`;
+      return `Né le Chips né i 61 punti: ${chips} e ${traditional}.`;
     default:
-      return `Target Chips non raggiunto: ${chips}.`;
+      return `Ti sei fermato a ${chips}.`;
   }
 }
 
