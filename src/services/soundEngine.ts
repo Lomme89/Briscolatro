@@ -301,10 +301,15 @@ interface ToneOptions {
 
 type PluckKind = 'mandolino' | 'chitarra' | 'basso';
 
-const PLUCKS: Record<PluckKind, { seconds: number; damping: number; bright: number }> = {
-  mandolino: { seconds: 0.9, damping: 0.992, bright: 0.62 },
-  chitarra: { seconds: 1.1, damping: 0.99, bright: 0.36 },
-  basso: { seconds: 1.4, damping: 0.994, bright: 0.16 },
+/**
+ * `wood` e' la cassa dello strumento: sopra quella frequenza il suono si spegne.
+ * Senza, la corda sintetica resta metallica, e il basso suonava piu' tagliente
+ * del mandolino. `soft` sono i secondi in cui la corda entra.
+ */
+const PLUCKS: Record<PluckKind, { seconds: number; damping: number; bright: number; wood: number; soft: number }> = {
+  mandolino: { seconds: 0.9, damping: 0.99, bright: 0.4, wood: 1700, soft: 0.004 },
+  chitarra: { seconds: 1.1, damping: 0.988, bright: 0.25, wood: 800, soft: 0.007 },
+  basso: { seconds: 1.4, damping: 0.994, bright: 0.12, wood: 260, soft: 0.012 },
 };
 
 class SoundEngine {
@@ -389,7 +394,21 @@ class SoundEngine {
     this.sfxBus = channel(6200, this.sfxVolume);
     this.musicBus = channel(4600, this.musicVolume);
     this.musicDuck = ctx.createGain();
-    this.musicDuck.connect(this.musicBus);
+    // L'equalizzatore della banda: via il rimbombo, giu' la zona che punge
+    // l'orecchio, e un tetto morbido. Vale solo per la musica.
+    const eq = (type: BiquadFilterType, hz: number, gain = 0, q = 0.7) => {
+      const filter = ctx.createBiquadFilter();
+      filter.type = type;
+      filter.frequency.value = hz;
+      filter.gain.value = gain;
+      filter.Q.value = q;
+      return filter;
+    };
+    this.musicDuck
+      .connect(eq('highpass', 45))
+      .connect(eq('peaking', 2800, -7, 0.8))
+      .connect(eq('highshelf', 4000, -9))
+      .connect(this.musicBus);
 
     // In secondo piano si sta zitti: niente musica da una scheda nascosta.
     document.addEventListener('visibilitychange', () => {
@@ -483,7 +502,7 @@ class SoundEngine {
     const cached = this.plucked.get(key);
     if (cached) return cached;
     const ctx = this.ctx!;
-    const { seconds, damping, bright } = PLUCKS[kind];
+    const { seconds, damping, bright, wood, soft } = PLUCKS[kind];
     const period = ctx.sampleRate / midiToHz(midi) - 0.5;
     const size = Math.floor(period);
     const fraction = period - size;
@@ -499,11 +518,16 @@ class SoundEngine {
     for (let i = size + 1; i < out.length; i++) {
       out[i] = damping * 0.5 * (read(i - size) + read(i - size - 1));
     }
+    const pass = 1 - Math.exp((-2 * Math.PI * wood) / ctx.sampleRate);
+    for (let pole = 0; pole < 2; pole++) {
+      let held = 0;
+      for (let i = 0; i < out.length; i++) out[i] = held += (out[i] - held) * pass;
+    }
     let top = 0;
     for (const value of out) top = Math.max(top, Math.abs(value));
     const fade = Math.floor(ctx.sampleRate * 0.08);
     for (let i = 0; i < out.length; i++) {
-      out[i] = (out[i] / (top || 1)) * Math.min(1, (out.length - i) / fade);
+      out[i] = (out[i] / (top || 1)) * Math.min(1, (out.length - i) / fade, i / (soft * ctx.sampleRate));
     }
     this.plucked.set(key, buffer);
     return buffer;
@@ -914,15 +938,15 @@ class SoundEngine {
     const sour = this.musicDissonance;
     const drift = () => (sour ? (Math.random() - 0.5) * sour * 18 : 0);
 
-    const bass = (eighths: number, midi: number, peak = 0.5) => {
+    const bass = (eighths: number, midi: number, peak = 0.3) => {
       this.pluck('basso', midi, { at: at + eighths * eighth, peak, detune: drift(), bus });
       if (intensity >= 3) this.tone(midiToHz(midi - 12), { at: at + eighths * eighth, length: eighth * 1.6, peak: 0.14, soft: 260, bus });
     };
-    const strum = (eighths: number, peak = 0.12) =>
+    const strum = (eighths: number, peak = 0.055) =>
       voices.forEach((midi, i) =>
-        this.pluck('chitarra', midi, { at: at + eighths * eighth + i * 0.012, peak, detune: drift(), bus })
+        this.pluck('chitarra', midi, { at: at + eighths * eighth + i * 0.018, peak, detune: drift(), bus })
       );
-    const brush = (eighths: number, peak = 0.05) => {
+    const brush = (eighths: number, peak = 0.03) => {
       if (intensity >= 1) this.rustle(0.09, 3000, peak, { at: at + eighths * eighth, attack: 0.012, bus });
     };
 
@@ -931,18 +955,18 @@ class SoundEngine {
       [2, 4].forEach((beat) => { strum(beat); brush(beat); });
     } else if (feel === 'polka') {
       bass(0, root);
-      bass(2, fifth, 0.42);
+      bass(2, fifth, 0.25);
       [1, 3].forEach((beat) => { strum(beat); brush(beat); });
     } else if (feel === 'terzine') {
       bass(0, root);
-      bass(3, fifth, 0.42);
+      bass(3, fifth, 0.25);
       [2, 5].forEach((beat) => { strum(beat); brush(beat); });
       brush(1, 0.025);
       brush(4, 0.025);
     } else {
       bass(0, root);
-      bass(3, root, 0.3);
-      bass(4, fifth, 0.42);
+      bass(3, root, 0.18);
+      bass(4, fifth, 0.25);
       [2, 6].forEach((beat) => { strum(beat); brush(beat); });
     }
 
@@ -958,10 +982,10 @@ class SoundEngine {
         if (lead === 1) {
           this.reed(note.midi, { at: start, length: held * 0.95, peak: 0.05, detune: drift(), bus });
         } else {
-          this.pluck('mandolino', note.midi, { at: start, peak: 0.26, detune: drift(), bus });
+          this.pluck('mandolino', note.midi, { at: start, peak: 0.2, detune: drift(), bus });
           // Le note lunghe si tremolano, come si fa col plettro.
           for (let t = eighth / 2; held >= eighth * 3 && t < held * 0.85; t += eighth / 2) {
-            this.pluck('mandolino', note.midi, { at: start + t, peak: 0.11, detune: drift(), bus });
+            this.pluck('mandolino', note.midi, { at: start + t, peak: 0.06, detune: drift(), bus });
           }
         }
       }
