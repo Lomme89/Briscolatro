@@ -98,8 +98,10 @@ export function TitleScreen({
           {/* Il nome del locale: dipinto sulla lavagna una volta sola, e da
               allora sbiadisce. Non e' gesso, quindi non si cancella. */}
           <div className="text-center pt-5 sm:pt-6">
-            <h1 className="font-pixel painted-sign text-[34px] sm:text-[42px] leading-none tracking-[0.06em]">
-              BRISCOLATRO
+            <h1 aria-label="Briscolatro" className="font-pixel painted-sign text-[42px] sm:text-[56px] leading-none tracking-[0.06em]">
+              {[...'BRISCOLATRO'].map((letter, i) => (
+                <span key={i} className="title-letter" style={{ animationDelay: `${i * 0.11}s` }}>{letter}</span>
+              ))}
             </h1>
             <p className="font-retro ink-dim text-[14px] sm:text-[15px] tracking-[0.2em] mt-2">
               OSTERIA · CARTE · SCOMMESSE

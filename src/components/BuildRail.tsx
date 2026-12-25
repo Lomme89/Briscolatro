@@ -72,6 +72,8 @@ export function JokerRail({ jokers, maxJokers, silencedJokerIndex, triggeringJok
             </motion.span>
           );
         })}
+        {/* I posti liberi si vedono solo dove c'e' spazio: vedi .build-rail-free. */}
+        {Array.from({ length: Math.max(0, maxJokers - jokers.length) }, (_, i) => <span key={`libero-${i}`} className="build-rail-free" />)}
       </span>
     </button>
   );

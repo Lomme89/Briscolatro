@@ -983,10 +983,10 @@ const ShelfItem: React.FC<{
   onInspect: () => void;
   onBuy: () => void;
 }> = ({ badge, badgeTone, name, description, art, icon, color, cost, money, full, onInspect, onBuy }) => (
-  <div className="shop-item rounded-xl p-2 flex flex-col gap-1.5">
+  <div className="shop-item shop-good rounded-xl p-2 flex flex-col gap-1.5">
     <button type="button" onClick={onInspect} className="flex flex-col items-center text-center cursor-pointer min-w-0" aria-label={`Dettagli: ${name}`}>
       <span className={`font-pixel text-[13px] uppercase tracking-[0.06em] self-start ${BADGE_TONE[badgeTone] ?? 'chalk-dim'}`}>{badge}</span>
-      <div className={`${PICKER_CARD_BOX} rounded-lg bg-[#0f1813] flex items-center justify-center overflow-hidden my-1`}>
+      <div className={`shop-good-art ${PICKER_CARD_BOX} rounded-lg bg-[#0f1813] flex items-center justify-center overflow-hidden my-1`}>
         {art ? <CardFaceArt src={art} alt={name} /> : <PrintedFace icon={icon} color={color} />}
       </div>
       <span className="font-pixel text-[16px] sm:text-[17px] chalk leading-tight line-clamp-2">{name}</span>

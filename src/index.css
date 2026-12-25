@@ -380,8 +380,8 @@ button:focus-visible, [role='button']:focus-visible, input:focus-visible {
 
 .bar-vignette {
   box-shadow:
-    inset 0 0 160px 50px rgba(0, 0, 0, 0.7),
-    inset 0 0 60px 10px rgba(0, 0, 0, 0.5);
+    inset 0 0 150px 24px rgba(0, 0, 0, 0.55),
+    inset 0 0 50px 4px rgba(0, 0, 0, 0.35);
 }
 
 /* A boss walks in and the bulb complains about it. */
@@ -1045,3 +1045,154 @@ button.build-rail-card:disabled { cursor: default; opacity: .6; }
 }
 /* In orizzontale la briscola scoperta non deve coprire la carta calata. */
 @media (min-width: 640px) and (max-height: 500px) { .game-arena > :first-child { zoom: .7; } }
+
+/* ===========================================================================
+   IL GIOCO, NON LA PAGINA
+   Fondo vivo, tasti che si schiacciano, carte che respirano, mani al posto
+   del puntatore. Su desktop il conto sta di lato e il tavolo si allarga.
+   =========================================================================== */
+.table-swirl { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+html { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }
+img, canvas { -webkit-user-drag: none; }
+
+@media (hover: hover) and (pointer: fine) {
+  html, body { cursor: url('./assets/ui/freccia.png') 2 2, auto; }
+  button:enabled, summary, a, [role='button']:not([aria-disabled='true']), .cursor-pointer { cursor: url('./assets/ui/indica.png') 8 2, pointer !important; }
+  .hand-card[data-held], .hand-card[data-held] * { cursor: url('./assets/ui/prende.png') 14 14, grabbing !important; }
+}
+
+/* Il cambio di scena. */
+.scene-wipe { position: fixed; inset: 0; z-index: 200; pointer-events: none; display: grid; grid-template: repeat(5, 1fr) / repeat(8, 1fr); overflow: hidden; }
+.scene-wipe span { margin: -7%; background-size: 100% 100%; image-rendering: pixelated; border: 2px solid #17100c; border-radius: 6px; animation: scene-card 380ms cubic-bezier(.5, 0, .85, .4) var(--wait) both; }
+@keyframes scene-card { to { transform: translateY(-46vh) rotate(var(--lean)) scale(.55); opacity: 0; } }
+
+/* Le carte in mano. */
+.hand-card { position: relative; touch-action: none; }
+.hand-card[data-held] { z-index: 60; }
+.hand-card-shadow { position: absolute; inset: 0; border-radius: 8px; background: rgba(0, 0, 0, .42); transform: translate(3px, 7px); transition: transform 160ms ease-out, opacity 160ms; }
+.hand-card:hover .hand-card-shadow { transform: translate(6px, 16px); opacity: .8; }
+.hand-card[data-held] .hand-card-shadow { transform: translate(14px, 34px) scale(.96); opacity: .6; }
+.hand-card-armed { position: absolute; inset: -9px; border-radius: 14px; border: 4px solid #ffe08a; pointer-events: none; }
+.hand-card-sway { animation: card-sway 5.2s ease-in-out infinite; }
+.hand-card:hover .hand-card-sway, .hand-card[data-held] .hand-card-sway { animation-play-state: paused; }
+@keyframes card-sway { 0%, 100% { transform: translateY(0) rotate(-.7deg); } 50% { transform: translateY(-4px) rotate(.9deg); } }
+
+.opponent-bust > div { animation: breathe 3.6s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes breathe { 50% { transform: scale(1.012, .982); } }
+.build-rail-art { animation: card-sway 6s ease-in-out infinite; }
+.build-rail-card:nth-child(even) .build-rail-art { animation-delay: -2.6s; }
+.title-letter { display: inline-block; animation: title-wave 2.6s ease-in-out infinite; }
+@keyframes title-wave { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-7px) rotate(-3deg); } }
+
+/* I tasti: hanno uno spessore, e il dito lo schiaccia. */
+.play-btn, .cash-out-btn, .price-btn, .paper-btn, .game-hand-actions button { --edge: #17100c; transition: transform 70ms, box-shadow 70ms, filter 120ms; }
+.play-btn, .cash-out-btn, .game-hand-actions button { border: 2px solid #17100c; border-radius: 9px; box-shadow: inset 0 3px 0 rgba(255, 255, 255, .28), inset 0 -4px 0 rgba(0, 0, 0, .22), 0 5px 0 #17100c; }
+.game-hand-actions { padding-bottom: 5px; }
+.game-hand-actions button:first-child:enabled { background: #d8432f; color: #fff6e2; border-color: #17100c; text-shadow: 0 2px 0 rgba(0, 0, 0, .4); }
+.game-hand-actions button:first-child:enabled:hover { background: #ea5740; }
+.game-hand-actions button:not(:first-child):not(.cash-out-btn):enabled { background: #2d64a6; color: #f3f7fc; border-color: #17100c; }
+.game-hand-actions button:disabled { background: #35423a; color: #aeb8ac; border-color: #17100c; box-shadow: 0 3px 0 #17100c; }
+.game-hand-actions button.cash-out-btn { background: #eab32e; color: #2a1808; }
+.play-btn:active:enabled, .cash-out-btn:active, .game-hand-actions button:active:enabled { transform: translateY(5px); box-shadow: inset 0 3px 0 rgba(0, 0, 0, .18), 0 0 0 #17100c; }
+.price-btn { border: 2px solid #17100c; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .2), 0 3px 0 #17100c; }
+.price-btn:active:enabled { transform: translateY(3px); box-shadow: 0 0 0 #17100c; }
+.price-btn-ghost, .price-btn:disabled { box-shadow: 0 2px 0 #17100c; }
+.paper-btn { box-shadow: 0 3px 0 rgba(47, 36, 24, .55); }
+.paper-btn:active:enabled { transform: translateY(3px); box-shadow: none; }
+
+.blind-intro-action > span { padding: 10px 26px 13px; border-radius: 10px; border: 2px solid #17100c; background: #d8432f; color: #fff6e2 !important; opacity: 1; text-shadow: 0 2px 0 rgba(0, 0, 0, .4); box-shadow: inset 0 3px 0 rgba(255, 255, 255, .28), inset 0 -4px 0 rgba(0, 0, 0, .22), 0 6px 0 #17100c; transition: transform 70ms, box-shadow 70ms, filter 120ms; }
+.blind-intro-action:active > span { transform: translateY(6px); box-shadow: none; }
+.blind-intro-action > svg { display: none; }
+
+/* Il conto che pulsa a ogni aggiunta, e il fuoco quando la manche si chiude. */
+.tally-pop { animation: tally-pop 200ms cubic-bezier(.2, 1.6, .5, 1); }
+@keyframes tally-pop { from { transform: scale(1.4) rotate(-4deg); } }
+.tally-total { position: relative; }
+.pixel-fire { position: absolute; left: 4px; right: 4px; bottom: calc(100% - 2px); width: calc(100% - 8px); height: 74px; pointer-events: none; }
+
+/* Desktop: a sinistra il conto, in alto i Jolly come carte vere, sotto il tavolo. */
+@media (min-width: 1024px) and (min-height: 600px) {
+  .game-screen { display: grid; grid-template: 'conto jolly' auto 'conto panno' minmax(0, 1fr) / 248px minmax(0, 1fr); gap: 8px 14px; padding: 12px; }
+  .game-hud-frame { grid-area: conto; align-self: stretch; border-width: 3px; border-radius: 14px; }
+  .game-hud-board { height: 100%; padding: 12px; display: flex; flex-direction: column; }
+  .game-hud-heading { flex-wrap: wrap; gap: 2px 8px; padding-bottom: 10px; }
+  .game-hud-heading .game-hud-ante { font-size: 27px; flex-basis: 100%; }
+  .game-hud-venue { flex-basis: 100%; white-space: normal; }
+  .game-hud-heading .game-hud-trick { margin: 0 auto 0 0; font-size: 20px; }
+  .game-hud-stats { display: flex; flex-direction: column; align-items: stretch; gap: 12px; padding-top: 12px; }
+  .game-hud-score, .game-hud-briscola, .game-hud-resources { padding: 10px 12px 12px; border-radius: 9px; border: 2px solid #17100c; background: rgba(12, 6, 3, .5); max-width: none; }
+  .game-hud-score { align-items: center; gap: 8px; }
+  .game-hud-score > span:first-child { font-size: 58px; line-height: .8; }
+  .game-hud-score > span:last-child { font-size: 22px; padding: 3px 10px 4px; border-radius: 5px; background: #d8432f; color: #fff6e2; }
+  .game-hud-target-label { font-size: 18px; }
+  .game-hud-briscola { justify-content: center; }
+  .game-hud-briscola > .chalk, .game-hud-briscola > .chalk-red { font-size: 34px; }
+  .game-hud-lead-track { height: 9px; }
+  .game-hud-resources { justify-content: center; }
+  .game-hud-resources > span { font-size: 40px; }
+  .game-hud-progress { height: 10px; border: 2px solid #17100c; flex-shrink: 0; margin-top: 12px; order: 2; }
+
+  .build-rails { grid-area: jolly; display: flex; gap: 10px; margin: 0; }
+  .build-rail { position: static; width: auto; height: 116px; padding: 8px 12px; flex-direction: row; align-items: center; gap: 14px; background: rgba(12, 6, 3, .42); border: 2px solid rgba(23, 16, 12, .8); border-radius: 12px; }
+  .build-rail-title, button.build-rail-title { flex-direction: column; align-items: flex-start; font-size: 19px; }
+  .build-rail-title b { font-size: 24px; }
+  .build-rail-cards, .build-rail-jokers[data-crowded='true'] .build-rail-cards { display: flex; flex-direction: row; gap: 12px; }
+  .build-rail-card { flex: 0 1 88px; width: auto; min-width: 40px; transition: translate 120ms; }
+  .build-rail-card:hover { translate: 0 -5px; }
+  .build-rail-art, .build-rail-jokers[data-crowded='true'] .build-rail-art { width: 66px; max-width: 100%; height: 74px; border: 2px solid #17100c; border-radius: 6px; box-shadow: 0 5px 0 rgba(0, 0, 0, .35); }
+  .build-rail-name, .build-rail-jokers[data-crowded='true'] .build-rail-name { font-size: 14px; margin-top: 7px; line-height: 1; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .game-felt { grid-area: panno; margin: 0; border-width: 9px; border-radius: 16px; }
+  .game-screen > .sola-armed { position: absolute; left: 290px; right: 40px; top: 136px; margin: 0; z-index: 46; }
+}
+@media (min-width: 1024px) and (min-height: 600px) and (max-height: 760px) {
+  .build-rail { height: 76px; }
+  .build-rail-art, .build-rail-jokers[data-crowded='true'] .build-rail-art { width: 48px; height: 54px; }
+  .build-rail-name, .build-rail-jokers[data-crowded='true'] .build-rail-name { display: none; }
+  .game-screen > .sola-armed { top: 96px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hand-card-sway, .opponent-bust > div, .build-rail-art, .title-letter, .tally-pop { animation: none; }
+  .scene-wipe { display: none; }
+}
+
+/* La carta presa in mano passa sopra a tutto, anche a chi hai davanti. */
+.game-hand:has([data-held]) { z-index: 50; }
+
+.wine-carafe { display: none; }
+.build-rail-free { display: none; }
+@media (min-width: 1024px) and (min-height: 600px) {
+  .wine-carafe { display: block; flex: 1 1 0; min-height: 0; max-height: 330px; margin: 16px auto 0; order: 3; filter: drop-shadow(0 6px 0 rgba(0, 0, 0, .35)); }
+  .wine-carafe ~ .game-hud-progress { display: none; }
+  .build-rail-free { display: block; width: 66px; height: 74px; border-radius: 6px; border: 2px dashed rgba(233, 223, 198, .2); }
+}
+@media (min-width: 1024px) and (min-height: 600px) and (max-height: 760px) { .build-rail-free { width: 48px; height: 54px; } .wine-carafe { margin-top: 10px; } }
+.wine-level { transition: transform 700ms cubic-bezier(.3, 1.5, .5, 1); }
+.wine-wave { animation: wine-wave 1.6s steps(6) infinite; }
+@keyframes wine-wave { to { transform: translateX(12px); } }
+.wine-body { fill: #a11f2f; }
+.wine-foam { fill: #dc5560; }
+[data-done] .wine-body { fill: #e0a32a; }
+[data-done] .wine-foam { fill: #ffe9a6; }
+
+/* La bottega e' uno scaffale: roba appoggiata sulle assi, col cartellino. */
+.shop-panel { background: linear-gradient(180deg, #4b2d18, #2f1c0f); border: 3px solid #1c0f07; border-radius: 14px; box-shadow: inset 0 2px 0 rgba(255, 226, 178, .18), 0 8px 0 rgba(0, 0, 0, .3); --chalk-dim: #dcc7a4; }
+.shop-item { background: rgba(12, 6, 3, .46); border: 2px solid #17100c; transition: background-color 140ms; }
+.shop-item:hover { background: rgba(12, 6, 3, .28); border-color: #17100c; }
+.shop-good { transition: transform 140ms cubic-bezier(.2, 1.6, .5, 1); }
+.shop-good:hover { transform: translateY(-4px); }
+.shop-good-art { border: 2px solid #17100c; box-shadow: 0 6px 0 rgba(0, 0, 0, .4); animation: card-sway 5.6s ease-in-out infinite; zoom: 1.18; }
+.shop-good:nth-child(even) .shop-good-art { animation-delay: -2.8s; }
+.shop-good:hover .shop-good-art { animation: good-wiggle 380ms ease-in-out; }
+@keyframes good-wiggle { 25% { transform: rotate(-6deg) scale(1.06); } 70% { transform: rotate(5deg) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .wine-level { transition: none; } .wine-wave, .shop-good-art, .shop-good:hover .shop-good-art { animation: none; } }
+/* Le fiamme stanno dietro ai numeri. */
+.tally-box { position: relative; z-index: 2; }
+.pixel-fire { height: 128px; }
+/* Telefoni bassi: la riga di stato e i posti vuoti si contendono lo spazio. */
+@media (max-width: 639px) and (max-height: 700px) {
+  .trick-slot { font-size: 0; }
+  .game-turn-status { width: fit-content; min-height: 0; padding: 2px 10px 3px; border-radius: 6px; background: rgba(12, 6, 3, .62); }
+  .game-turn-status:not(:has(span:not(:empty))) { background: none; }
+}

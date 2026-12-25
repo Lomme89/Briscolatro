@@ -318,7 +318,6 @@ class SoundEngine {
 
   private sfxVolume = 0.5;
   private musicVolume = 0.25;
-  private isMuted = false;
 
   private musicTimer: number | null = null;
   private song: Song = SONGS.theme_rustic_bar;
@@ -387,8 +386,8 @@ class SoundEngine {
       soften.connect(room);
       return input;
     };
-    this.sfxBus = channel(6200, this.isMuted ? 0 : this.sfxVolume);
-    this.musicBus = channel(4600, this.isMuted ? 0 : this.musicVolume);
+    this.sfxBus = channel(6200, this.sfxVolume);
+    this.musicBus = channel(4600, this.musicVolume);
     this.musicDuck = ctx.createGain();
     this.musicDuck.connect(this.musicBus);
 
@@ -416,7 +415,7 @@ class SoundEngine {
 
   /** Il contesto, se c'e' qualcosa da suonare adesso. */
   private ready(): AudioContext | null {
-    if (this.isMuted || this.sfxVolume <= 0) return null;
+    if (this.sfxVolume <= 0) return null;
     const ctx = this.initContext();
     return ctx && ctx.state !== 'closed' ? ctx : null;
   }
@@ -558,8 +557,8 @@ class SoundEngine {
   private applyVolume() {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
-    this.sfxBus?.gain.setTargetAtTime(this.isMuted ? 0 : this.sfxVolume, now, 0.02);
-    this.musicBus?.gain.setTargetAtTime(this.isMuted ? 0 : this.musicVolume, now, 0.05);
+    this.sfxBus?.gain.setTargetAtTime(this.sfxVolume, now, 0.02);
+    this.musicBus?.gain.setTargetAtTime(this.musicVolume, now, 0.05);
   }
 
   public setSfxVolume(sfx: number) {
@@ -569,11 +568,6 @@ class SoundEngine {
 
   public setMusicVolume(music: number) {
     this.musicVolume = Math.max(0, Math.min(1, music));
-    this.applyVolume();
-  }
-
-  public setMuted(muted: boolean) {
-    this.isMuted = muted;
     this.applyVolume();
   }
 

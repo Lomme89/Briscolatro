@@ -197,3 +197,14 @@ dà uno: lo Scarta diventa una ricompensa della build, non un tasto spento.
   con quel nome.
 - **Testi**: frasi corte, numeri prima delle condizioni. *Presa*, *manche*, *partita*;
   mai trick, round, run. Si scherza nelle battute, non nelle regole.
+
+## Un gioco, non una pagina
+
+- **Fondo** (`TableSwirl`): shader WebGL a bassa risoluzione, 24 fotogrammi al secondo,
+  colori del locale, rosso col Boss, accelera sulle prese grosse. Senza WebGL resta il legno.
+- **Carte** (`HandCard`): si toccano come prima oppure si trascinano sul panno.
+- **Desktop**: conto a sinistra con la caraffa che si riempie fino all'obiettivo, Jolly
+  in alto, tavolo largo. Il telefono resta in colonna.
+- **Tasti**: hanno spessore e si schiacciano. Rosso gioca, giallo incassa, blu scarta.
+- **Musica**: parte al primo gesto (`useGameSettings`), perché il browser non la lascia
+  uscire prima. Con le animazioni ridotte tutto questo sta fermo.

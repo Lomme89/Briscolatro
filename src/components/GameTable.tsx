@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { PlayingCard, Joker, UnoCard, Suit, BossBlind } from '../types/game';
+import { HandCard } from './HandCard';
 import { PixelCard } from './PixelCard';
 import { PixelSuitIcon } from './PixelSuitIcon';
 import { PixelAvatar, OpponentEmotion } from './PixelAvatar';
@@ -27,6 +28,7 @@ import {
 import { getRegularForAnte } from '../data/opponents';
 import { TableFeltPattern } from './TableFeltPattern';
 import { placeImage } from './places';
+import { WineCarafe } from './WineCarafe';
 import { ArrowUp, BookOpen, ChevronDown, Menu, RotateCcw, Settings } from 'lucide-react';
 
 interface GameTableModel {
@@ -586,7 +588,7 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
       // `max-w-6xl` lasciava il tavolo largo come un foglio di calcolo: su
       // desktop il panno si allargava e le carte restavano dov'erano, quindi
       // ogni cosa galleggiava lontana dall'altra. Un tavolo ha una misura.
-      className="game-screen flex-1 flex flex-col justify-between p-1.5 sm:p-2 max-w-3xl mx-auto w-full relative h-[100dvh] max-h-[100dvh] min-h-0 select-none"
+      className="game-screen flex-1 flex flex-col justify-between p-1.5 sm:p-2 max-w-3xl lg:max-w-[1180px] mx-auto w-full relative h-[100dvh] max-h-[100dvh] min-h-0 select-none"
       style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.5rem)' }}
     >
       {/* The score and table account sit in the table's upper edge. */}
@@ -716,6 +718,8 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
 
             </div>
           </div>
+
+          {hud.showChipsObjective && wideScreen && <WineCarafe progress={scoreProgress} done={reachedTarget} />}
 
           {/* Il tratto di gesso che si allunga: una riga sotto il numero, non un
               tubo di vetro con dentro un gradiente. */}
@@ -1085,7 +1089,7 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
                     )}
                   </div>
                 ) : (
-                  <div className={`${trickSlotClass} border border-dashed ${tableTheme.cardSlotBorder} ${tableTheme.cardSlotBg} rounded-lg flex items-center justify-center font-condensed chalk-dim text-[17px] sm:text-[19px] uppercase text-center p-1`}>
+                  <div className={`trick-slot ${trickSlotClass} border border-dashed ${tableTheme.cardSlotBorder} ${tableTheme.cardSlotBg} rounded-lg flex items-center justify-center font-condensed chalk-dim text-[17px] sm:text-[19px] uppercase text-center p-1`}>
                     {isPlayerTurn ? 'Aspetta' : 'Tocca a loro'}
                   </div>
                 )}
@@ -1149,10 +1153,10 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
                     )}
                   </div>
                 ) : (
-                  <div className={`${trickSlotClass} border border-dashed ${tableTheme.cardSlotBorder} ${tableTheme.cardSlotBg} rounded-lg flex items-center justify-center font-condensed text-[17px] sm:text-[19px] uppercase text-center p-1 ${
+                  <div className={`trick-slot ${trickSlotClass} border border-dashed ${tableTheme.cardSlotBorder} ${tableTheme.cardSlotBg} rounded-lg flex items-center justify-center font-condensed text-[17px] sm:text-[19px] uppercase text-center p-1 ${
                     isPlayerTurn ? 'chalk-yellow' : 'chalk-dim'
                   }`}>
-                    {isPlayerTurn ? 'Cala tu' : 'Aspetta'}
+                    {isPlayerTurn ? 'Cala qui' : 'Aspetta'}
                   </div>
                 )}
               </AnimatePresence>
@@ -1279,14 +1283,29 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
                     }}
                     className={`flex flex-col items-center shrink-0 ${handSpacing}`}
                   >
-                    <PixelCard
-                      card={card}
-                      selected={isSelected}
-                      disabled={activeUnoToApply ? !canUseSola : !canPlay || !isCardPlayable(card)}
-                      onClick={() => handleCardClick(card)}
-                      isBriscola={card.suit === briscolaSuit}
-                      size={handCardSize}
-                    />
+                    <HandCard
+                      index={i}
+                      still={Boolean(reduceMotion)}
+                      canDrag={canPlay && !activeUnoToApply && isCardPlayable(card)}
+                      onLift={() => {
+                        sound.playCardSelect();
+                        setSelectedCardId(card.id);
+                      }}
+                      onThrow={() => {
+                        if (!canPlay || !isCardPlayable(card)) return;
+                        onPlayCard(card);
+                        setSelectedCardId(null);
+                      }}
+                    >
+                      <PixelCard
+                        card={card}
+                        selected={isSelected}
+                        disabled={activeUnoToApply ? !canUseSola : !canPlay || !isCardPlayable(card)}
+                        onClick={() => handleCardClick(card)}
+                        isBriscola={card.suit === briscolaSuit}
+                        size={handCardSize}
+                      />
+                    </HandCard>
                   </motion.div>
                 );
               })}
@@ -1329,7 +1348,7 @@ export const GameTable: React.FC<GameTableProps> = ({ model, actions }) => {
               // Da spento restava al 40% di opacita' su fondo scuro: il tasto
               // principale del gioco spariva dal panno. Ora spento e' scritto
               // in gesso consumato, che si legge e si capisce.
-              className={`flex-1 font-condensed text-[24px] sm:text-[28px] uppercase leading-none tracking-[0.04em] py-2.5 rounded-[6px] flex items-center justify-center gap-2 cursor-pointer transition-[filter,opacity] duration-150 active:translate-y-[1px] min-h-[48px] border-2 ${
+              className={`flex-1 play-btn font-condensed text-[24px] sm:text-[28px] uppercase leading-none tracking-[0.04em] py-2.5 rounded-[6px] flex items-center justify-center gap-2 cursor-pointer transition-[filter,opacity] duration-150 active:translate-y-[1px] min-h-[48px] border-2 ${
                 selectedCard && canPlay && isCardPlayable(selectedCard)
                   ? 'chalk-yellow border-[rgba(232,199,102,0.75)] bg-[rgba(232,199,102,0.1)] hover:bg-[rgba(232,199,102,0.18)]'
                   : 'chalk-dim border-[rgba(185,179,163,0.28)] opacity-70 cursor-not-allowed'

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import confetti from 'canvas-confetti';
+import { PixelFire } from './PixelFire';
 import { sound } from '../services/soundEngine';
 import { once } from '../game/uiFlow';
 import { ScoreStep } from '../game/scoreTrace';
@@ -284,7 +285,7 @@ export const ScoreTallyOverlay: React.FC<ScoreTallyProps> = ({
               <div className="tally-label">
                 Chips
               </div>
-              <div className="tally-value">
+              <div key={displayChips} className="tally-value tally-pop">
                 {displayChips.toLocaleString('it-IT')}
               </div>
             </motion.div>
@@ -304,7 +305,7 @@ export const ScoreTallyOverlay: React.FC<ScoreTallyProps> = ({
               <div className="tally-label">
                 Mult
               </div>
-              <div className="tally-value">
+              <div key={displayMult} className="tally-value tally-pop">
                 {displayMult.toLocaleString('it-IT', { maximumFractionDigits: 2 })}
               </div>
             </motion.div>
@@ -321,6 +322,7 @@ export const ScoreTallyOverlay: React.FC<ScoreTallyProps> = ({
             }
             className="tally-total wood-sign"
           >
+            {phase !== 'steps' && !reduceMotion && currentTotalScore + finalScore >= targetScore && currentTotalScore < targetScore && <PixelFire />}
             <div className="tally-label">
               {trickLabel ?? 'Presa tua'} · {trickPoints} pt
             </div>

@@ -86,7 +86,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             onClick={() => {
               const next = !settings.soundEnabled;
               onUpdateSettings({ soundEnabled: next });
-              sound.setMuted(!next);
               if (next) sound.playCardSelect();
             }}
           />

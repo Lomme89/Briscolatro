@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { sound } from '../services/soundEngine';
 import { GameSettings } from '../types/game';
 
@@ -27,9 +27,33 @@ function readSettings(): GameSettings {
   }
 }
 
+function applyVolumes(settings: GameSettings) {
+  sound.setSfxVolume(settings.soundEnabled ? settings.sfxVolume / 100 : 0);
+  sound.setMusicVolume(settings.musicEnabled ? settings.musicVolume / 100 : 0);
+}
+
 /** Owns the settings storage boundary and keeps audio gains in sync. */
 export function useGameSettings() {
   const [settings, setSettings] = useState<GameSettings>(readSettings);
+
+  // La musica parte da sola, ma il browser la lascia uscire solo dopo il primo
+  // gesto: si aspetta quello, chiunque lo faccia e ovunque cada.
+  useEffect(() => {
+    applyVolumes(settings);
+    const begin = () => {
+      stopWaiting();
+      if (readSettings().musicEnabled) sound.toggleMusic(true);
+    };
+    const stopWaiting = () => {
+      window.removeEventListener('pointerup', begin, true);
+      window.removeEventListener('keydown', begin, true);
+    };
+    window.addEventListener('pointerup', begin, true);
+    window.addEventListener('keydown', begin, true);
+    return stopWaiting;
+    // Solo all'avvio: dopo, i volumi passano da updateSettings.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const updateSettings = (patch: Partial<GameSettings>) => {
     setSettings((previous) => {
@@ -38,8 +62,7 @@ export function useGameSettings() {
         localStorage.setItem('briscolatro_settings', JSON.stringify(updated));
       } catch {}
 
-      sound.setSfxVolume(updated.soundEnabled ? updated.sfxVolume / 100 : 0);
-      sound.setMusicVolume(updated.musicEnabled ? updated.musicVolume / 100 : 0);
+      applyVolumes(updated);
       return updated;
     });
   };

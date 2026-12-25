@@ -43,6 +43,7 @@ import { dailyDeck, dailyKey, dailySeed } from './game/daily';
 import { AchievementToast } from './components/AchievementToast';
 import { AlboModal } from './components/AlboModal';
 import { resetTableCoach } from './components/TableCoach';
+import { useReducedMotion } from 'motion/react';
 import { useAlbo } from './hooks/useAlbo';
 import {
   createTrickLevels,
@@ -108,6 +109,8 @@ import { UnoCastOverlay } from './components/UnoCastOverlay';
 import { CardChipsProvider } from './context/CardChipsContext';
 import { DevDebugDrawer } from './components/DevDebugDrawer';
 import { TitleScreen } from './components/TitleScreen';
+import { TableSwirl } from './components/TableSwirl';
+import { SceneWipe } from './components/SceneWipe';
 import { useActionScheduler } from './hooks/useActionScheduler';
 import { useGameSettings } from './hooks/useGameSettings';
 import { useLatest } from './hooks/useLatest';
@@ -362,6 +365,7 @@ function App() {
   const [showDeckViewer, setShowDeckViewer] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   /** 0 = still. 1-3 = how hard the table just got hit. */
+  const reduceMotion = useReducedMotion();
   const [shakeTier, setShakeTier] = useState<0 | 1 | 2 | 3>(0);
 
   /**
@@ -2052,6 +2056,14 @@ function App() {
           settings.crtScanlines ? 'crt-overlay' : ''
         } ${shakeTier > 0 ? `table-shake-${shakeTier}` : ''}`}
       >
+        <TableSwirl
+          place={phase === 'shop' ? 'bottega' : phase === 'title' ? 'theme_rustic_bar' : getTableThemeForAnte(ante).id}
+          boss={phase !== 'title' && phase !== 'shop' && Boolean(activeBoss)}
+          hit={shakeTier}
+          still={Boolean(reduceMotion)}
+        />
+        {(phase === 'title' || phase === 'blind_select' || phase === 'playing' || phase === 'shop') && <SceneWipe key={phase} />}
+
         {/* The lamp over the table. A boss makes the bulb stutter.
             The title screen is lit by it too: the menu is a slate propped on
             this same table, not a separate screen with its own lighting. */}
